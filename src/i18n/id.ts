@@ -48,8 +48,8 @@ export const id: Dict = {
         alt: ['Setengah lapangan basket indoor dengan satu ring'],
       },
       second: {
-        level: 'Lantai 2', title: 'Lari dulu, lalu ikut kelas',
-        text: 'Treadmill menghadap jendela tinggi dan pepohonan di luar, jadi waktu terasa cepat berlalu. Di sebelahnya, studio menggelar kelas dari Muay Thai sampai Pilates.',
+        level: 'Lantai 2', title: 'Temukan ritme dalam cahaya',
+        text: 'Cahaya siang menembus pepohonan dan jatuh di atas kayu yang hangat, sementara ruangan bergerak dalam ritme yang tenang. Temukan tempo Anda, dengarkan napas Anda, dan biarkan hijau di balik kaca menemani sampai kilometer terakhir.',
         studio: { title: 'Tiga belas kelas untuk dipilih', text: 'Semua kelas sudah termasuk di kedua membership.' },
         classes: [
           { group: 'Bela diri', items: [['Muay Thai', 'Pad, tendangan, lutut, dan clinch, diajarkan dari dasar.'], ['Tinju', 'Kerja kaki, kombinasi pukulan, dan latihan samsak.']] },

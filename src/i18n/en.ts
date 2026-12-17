@@ -50,8 +50,8 @@ export const en = {
         alt: ['Indoor half court with a basketball hoop'],
       },
       second: {
-        level: '2nd floor', title: 'Run, then join a class',
-        text: 'The treadmills face tall windows and the trees outside, so the minutes pass easily. Next door, the studio runs classes from Muay Thai to Pilates.',
+        level: '2nd floor', title: 'Find your rhythm in the light',
+        text: 'Daylight filters through the trees and settles on warm timber, and the room moves to a steady, unhurried beat. Find your pace, listen to your breath, and let the green beyond the glass carry you through the final kilometre.',
         studio: { title: 'Thirteen classes to choose from', text: 'Every class is included in both memberships.' },
         classes: [
           { group: 'Combat', items: [['Muay Thai', 'Pads, kicks, knees and clinch, taught from the basics.'], ['Boxing', 'Footwork, combinations and bag work.']] },
