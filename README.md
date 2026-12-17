@@ -23,3 +23,5 @@ npm run dev
 - `vercel.json`: security headers
 
 Every push to `main` is deployed by Vercel.
+
+Live: https://ascend-gym-sample.vercel.app
