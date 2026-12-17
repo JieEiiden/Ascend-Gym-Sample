@@ -2,6 +2,7 @@
 // The building, floor by floor. Each floor is a full-screen scene; the lift at the edge follows the reader.
 import Building from './Building.astro';
 import Photo from './Photo.astro';
+import Sample from './Sample.astro';
 import mark from '../photos/mark.png';
 import type { Lang } from '../data/site';
 import { dict, url } from '../i18n';
@@ -63,7 +64,19 @@ const join = url(lang, 'register');
       </div>
       <div class="studio wrap" id="room-studio">
         <Photo name="studio" alt={s.second.alt[1]} ratio="4/5" sizes="(max-width: 800px) 92vw, 45vw" position="38% 50%" />
-        <ul aria-label={s.second.classesLabel}>{s.second.classes.map((c) => <li>{c}</li>)}</ul>
+        <div class="classes">
+          <h4>{s.second.studio.title}</h4>
+          <p class="intro">{s.second.studio.text}<Sample lang={lang} /></p>
+          <div class="groups">
+            {s.second.classes.map((g) => (
+              <section class="group">
+                <h5>{g.group}</h5>
+                <ul>{g.items.map(([name, note]) => <li><span class="name">{name}</span><span class="what">{note}</span></li>)}</ul>
+              </section>
+            ))}
+          </div>
+          <a class="btn" href={join}>{t.cta.join}</a>
+        </div>
       </div>
     </article>
 
@@ -173,9 +186,18 @@ const join = url(lang, 'register');
   .court h3 { font-size: clamp(2.75rem, 5.2vw, 5.75rem); }
   .court .body { margin-top: 1.75rem; }
 
-  .studio { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(2rem, 7vw, 8rem); align-items: center; }
-  .studio li { padding-block: clamp(1rem, 2vw, 2rem); border-bottom: 1px solid var(--line); font: 400 clamp(2.75rem, 6.4vw, 7rem)/1.05 var(--serif); letter-spacing: -0.03em; white-space: nowrap; }
-  .studio li:first-child { border-top: 1px solid var(--line); }
+  /* The studio: the photo stays in view while the timetable scrolls past. */
+  .studio { display: grid; grid-template-columns: 4fr 7fr; gap: clamp(2rem, 6vw, 7rem); align-items: start; }
+  .studio > :global(.photo) { position: sticky; top: 6rem; }
+  .classes h4 { font: 400 clamp(2.4rem, 4.4vw, 4.75rem)/1.02 var(--serif); letter-spacing: -0.025em; text-wrap: balance; }
+  .classes .intro { margin-top: 1.25rem; font-size: clamp(1.1rem, 1.4vw, 1.35rem); }
+  .groups { columns: 2; column-gap: clamp(2rem, 4vw, 4.5rem); margin-block: clamp(2.5rem, 4vw, 4rem); }
+  .group { break-inside: avoid; padding-bottom: clamp(2rem, 3.5vw, 3.5rem); }
+  h5 { display: flex; justify-content: space-between; margin: 0 0 0.25rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--wood); font: 400 0.95rem/1.2 var(--sans); letter-spacing: 0.02em; }
+  .group li { display: grid; gap: 0.3rem; padding-block: 1.1rem; border-bottom: 1px solid var(--line); }
+  .group .name { font: 400 clamp(1.5rem, 1.9vw, 1.9rem)/1.1 var(--serif); letter-spacing: -0.015em; }
+  .group .what { font-size: 0.975rem; line-height: 1.5; color: rgb(46 32 17 / 0.78); }
+  @media (max-width: 1100px) and (min-width: 801px) { .groups { columns: 1; } }
 
   .top { display: grid; grid-template-columns: 7fr 4fr; gap: clamp(2rem, 5vw, 6rem); }
   .top .text { align-self: end; }
@@ -190,7 +212,9 @@ const join = url(lang, 'register');
     .bleed h3 { padding-right: 1.5rem; }
     .desk, .spread, .studio, .top, .court { grid-template-columns: minmax(0, 1fr); }
     .desk, .spread, .studio, .top { padding-block: 4rem; padding-right: 0; gap: 2.5rem; }
-    .desk > *, .spread .text, .top .text, .studio ul { padding-right: var(--cab); }
+    .desk > *, .spread .text, .top .text, .classes { padding-right: var(--cab); }
+    .studio > :global(.photo) { position: static; }
+    .groups { columns: 1; }
     .court :global(.photo) { height: auto; min-height: 0; aspect-ratio: 4/5; }
     .court .text { padding: 2.5rem calc(var(--cab) + 1rem) 4rem var(--gutter); }
     .top :global(.wide), .top :global(.tall), .top .text { grid-column: 1; grid-row: auto; }

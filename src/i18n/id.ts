@@ -49,8 +49,14 @@ export const id: Dict = {
       },
       second: {
         level: 'Lantai 2', title: 'Lari dulu, lalu ikut kelas',
-        text: 'Temukan ritme Anda sambil memandang pepohonan, dan biarkan pikiran jadi jernih. Setelah itu, belajar memukul atau belajar diam.',
-        classes: ['Muay Thai', 'Tinju', 'Yoga'], classesLabel: 'Kelas di studio',
+        text: 'Treadmill menghadap jendela tinggi dan pepohonan di luar, jadi waktu terasa cepat berlalu. Di sebelahnya, studio menggelar kelas dari Muay Thai sampai Pilates.',
+        studio: { title: 'Tiga belas kelas untuk dipilih', text: 'Semua kelas sudah termasuk di kedua membership.' },
+        classes: [
+          { group: 'Bela diri', items: [['Muay Thai', 'Pad, tendangan, lutut, dan clinch, diajarkan dari dasar.'], ['Tinju', 'Kerja kaki, kombinasi pukulan, dan latihan samsak.']] },
+          { group: 'Kekuatan', items: [['Barbell strength', 'Squat, press, dan tarikan dengan beban pilihan Anda.'], ['Kettlebell', 'Swing, carry, dan get-up untuk pinggul dan genggaman yang kuat.'], ['HIIT', 'Latihan berat yang singkat, diselingi istirahat singkat.'], ['Circuit', 'Berpindah dari pos ke pos di sekeliling ruangan, dengan tempo Anda sendiri.']] },
+          { group: 'Kardio', items: [['Indoor cycling', 'Bersepeda mengikuti musik, dengan tanjakan dan sprint.'], ['Dance cardio', 'Gerakan sederhana, musik yang seru, dan banyak keringat.'], ['Aqua fitness', 'Ramah untuk sendi, di kolam renang outdoor.']] },
+          { group: 'Tubuh dan pikiran', items: [['Yoga', 'Rangkaian gerakan yang mengalir untuk kekuatan dan ketenangan.'], ['Pilates', 'Gerakan pelan dan terkontrol untuk otot inti dan postur.'], ['Mobilitas dan peregangan', 'Latihan sendi dan peregangan agar gerak lebih leluasa.'], ['Napas dan meditasi', 'Latihan napas dan istirahat terpandu untuk menutup minggu.']] },
+        ],
         alt: ['Treadmill di depan jendela tinggi di bawah plafon kayu', 'Studio kelas dengan matras yoga, dinding cermin, dan taman vertikal di luar'],
       },
       third: {
@@ -140,7 +146,7 @@ export const id: Dict = {
         ['Boleh bawa teman?', 'Teman yang belum pernah datang bisa memesan hari gratis. Setelah itu, ia perlu membership sendiri.', true],
       ] },
       { title: 'Latihan di sini', items: [
-        ['Ada kelas apa saja?', 'Studio di lantai 2 dipakai untuk Muay Thai, tinju, yoga, dan kelas lainnya.', false],
+        ['Ada kelas apa saja?', 'Tiga belas: Muay Thai, tinju, barbell strength, kettlebell, HIIT, circuit, indoor cycling, dance cardio, aqua fitness, yoga, Pilates, mobilitas, serta napas dan meditasi. Aqua fitness di kolam renang, sisanya di studio lantai 2.', false],
         ['Saya belum pernah ke gym. Boleh daftar?', 'Boleh. Minta staf menunjukkan cara memakai alatnya.', true],
         ['Ada batas usia?', 'Member minimal berusia 15 tahun. Yang belum 18 tahun perlu tanda tangan orang tua atau wali di resepsionis.', true],
       ] },

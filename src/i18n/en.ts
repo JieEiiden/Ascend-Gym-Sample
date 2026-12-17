@@ -51,8 +51,14 @@ export const en = {
       },
       second: {
         level: '2nd floor', title: 'Run, then join a class',
-        text: 'Settle into your pace with the trees in view and let your head clear. Then learn to strike, or learn to be still.',
-        classes: ['Muay Thai', 'Boxing', 'Yoga'], classesLabel: 'Classes in the studio',
+        text: 'The treadmills face tall windows and the trees outside, so the minutes pass easily. Next door, the studio runs classes from Muay Thai to Pilates.',
+        studio: { title: 'Thirteen classes to choose from', text: 'Every class is included in both memberships.' },
+        classes: [
+          { group: 'Combat', items: [['Muay Thai', 'Pads, kicks, knees and clinch, taught from the basics.'], ['Boxing', 'Footwork, combinations and bag work.']] },
+          { group: 'Strength', items: [['Barbell strength', 'Squats, presses and pulls with a weight you choose.'], ['Kettlebells', 'Swings, carries and get-ups for strong hips and grip.'], ['HIIT', 'Short bursts of hard work with short rests between.'], ['Circuit', 'A loop of stations around the room, at your own pace.']] },
+          { group: 'Cardio', items: [['Indoor cycling', 'Ride to the music, with hills and sprints.'], ['Dance cardio', 'Simple steps, loud music and plenty of sweat.'], ['Aqua fitness', 'Gentle on the joints, in the outdoor pool.']] },
+          { group: 'Mind and body', items: [['Yoga', 'Flowing sequences for strength and calm.'], ['Pilates', 'Slow, controlled work for the core and posture.'], ['Mobility and stretch', 'Joint work and stretching to move more freely.'], ['Breathwork and meditation', 'Guided breathing and rest to end the week.']] },
+        ],
         alt: ['Treadmills in front of tall windows under a slatted timber ceiling', 'Class studio with yoga mats, a mirror wall and a green wall outside'],
       },
       third: {
@@ -142,7 +148,7 @@ export const en = {
         ['Can I bring a guest?', 'A guest who has not visited before can book a free day. After that, they need their own membership.', true],
       ] },
       { title: 'Training here', items: [
-        ['Which classes do you run?', 'The studio on the 2nd floor hosts Muay Thai, boxing and yoga, among others.', false],
+        ['Which classes do you run?', 'Thirteen: Muay Thai, boxing, barbell strength, kettlebells, HIIT, circuit, indoor cycling, dance cardio, aqua fitness, yoga, Pilates, mobility, and breathwork with meditation. Aqua fitness is in the pool; the rest are in the 2nd floor studio.', false],
         ['I have never used a gym. Can I join?', 'Yes. Ask the staff to show you how to set up any machine.', true],
         ['Is there a minimum age?', 'Members must be at least 15. Anyone under 18 needs a parent or guardian to sign at the front desk.', true],
       ] },
