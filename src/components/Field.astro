@@ -1,0 +1,12 @@
+---
+interface Props { name: string; label: string; rule: string; error: string; type?: string; autocomplete?: string }
+const { name, label, rule, error, type = 'text', autocomplete } = Astro.props;
+const id = `f-${name}`;
+---
+<div class="field">
+  <label for={id}>{label}</label>
+  {Astro.slots.has('default')
+    ? <select id={id} name={name} data-rule={rule} data-error={error} aria-describedby={`${id}-error`}><slot /></select>
+    : <input id={id} name={name} type={type} autocomplete={autocomplete as any} data-rule={rule} data-error={error} aria-describedby={`${id}-error`} />}
+  <p class="error" id={`${id}-error`} aria-live="polite"></p>
+</div>

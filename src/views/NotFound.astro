@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+---
+<Base lang={lang} title={t.notFound.title}>
+  <slot />
+  <div class="page-head wrap">
+    <h1>{t.notFound.title}</h1>
+    <p class="lede">{t.notFound.text}</p>
+    <div class="center"><div class="actions"><a class="btn" href={url(lang, 'register')}>{t.cta.join}</a><a class="btn-quiet" href={url(lang, 'home')}>{t.notFound.home}</a></div></div>
+  </div>
+</Base>

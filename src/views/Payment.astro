@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const p = t.payment;
+const methods = Object.entries(p.methods);
+const names = {
+  plans: { regular: t.plans.regular.name, all: t.plans.all.name }, terms: t.plans.terms,
+  methods: Object.fromEntries(methods.map(([k, v]) => [k, v[0]])), pay: p.pay, done: p.done, doneTitle: p.doneTitle,
+};
+---
+<Base lang={lang} page="payment">
+  <div id="payment" data-names={JSON.stringify(names)}>
+    <section class="mini pad center" data-view="empty">
+      <h1>{p.emptyTitle}</h1>
+      <p class="lede">{p.empty}</p>
+      <div class="actions"><a class="btn" href={url(lang, 'register')}>{t.cta.join}</a></div>
+    </section>
+
+    <section class="wrap pad" data-view="pay" hidden>
+      <h1 class="mid">{p.title}</h1>
+      <p class="note">{p.demo}</p>
+      <div class="cols">
+        <form method="dialog" novalidate data-error={t.errors.method}>
+          <fieldset aria-describedby="method-error">
+            <legend class="legend h">{p.how}</legend>
+            {methods.map(([k, [name, text]]) => (
+              <label class="choice"><input type="radio" name="method" value={k} /><span class="name">{name}</span><span>{text}</span></label>
+            ))}
+          </fieldset>
+          <p class="error" id="method-error" role="alert"></p>
+          <button class="btn go" data-out="pay">{p.how}</button>
+        </form>
+        <aside>
+          <h2>{p.summary}</h2>
+          <dl class="facts">
+            <div><dt>{t.register.membership}</dt><dd data-out="plan"></dd></div>
+            <div><dt>{t.register.length}</dt><dd data-out="term"></dd></div>
+            <div><dt>{t.register.starts}</dt><dd data-out="start"></dd></div>
+            <div data-bonus hidden><dt>{t.register.bonus}</dt><dd>{t.register.bonusValue}</dd></div>
+            <div><dt>{p.member}</dt><dd data-out="name"></dd></div>
+            <div class="sum"><dt>{t.register.total}</dt><dd data-out="total"></dd></div>
+          </dl>
+          <a href={`${url(lang, 'register')}#step-2`}>{p.back}</a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="mini pad" data-view="done" hidden>
+      <div class="center">
+        <h1 tabindex="-1" data-out="doneTitle"></h1>
+        <p class="lede" data-out="done"></p>
+      </div>
+      <div class="receipt cream">
+        <h2>{p.receipt}</h2>
+        <dl class="facts">
+          <div><dt>{p.order}</dt><dd data-out="code"></dd></div>
+          <div><dt>{p.member}</dt><dd data-out="name"></dd></div>
+          <div><dt>{t.register.membership}</dt><dd><span data-out="plan"></span>, <span data-out="term"></span></dd></div>
+          <div><dt>{t.register.starts}</dt><dd data-out="start"></dd></div>
+          <div data-bonus hidden><dt>{t.register.bonus}</dt><dd>{t.register.bonusValue}</dd></div>
+          <div><dt>{p.method}</dt><dd data-out="method"></dd></div>
+          <div class="sum"><dt>{t.register.total}</dt><dd data-out="total"></dd></div>
+        </dl>
+      </div>
+      <p class="note">{p.doneDemo}</p>
+      <div class="center no-print"><div class="actions">
+        <button class="btn" type="button" data-print>{p.print}</button>
+        <a class="btn-quiet" href={url(lang, 'home')}>{p.home}</a>
+      </div></div>
+    </section>
+  </div>
+</Base>
+<script>import '../scripts/checkout';</script>
+<style>
+  .pad { padding-block: clamp(4rem, 8vw, 8rem) var(--space); }
+  .mini { width: min(54rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  h1 { font-size: clamp(2.75rem, 6vw, 6.25rem); }
+  h1:focus { outline: none; }
+  .mid { text-align: center; }
+  h2, .h { font: 400 clamp(1.75rem, 2.6vw, 2.75rem)/1.2 var(--serif); letter-spacing: -0.02em; margin-bottom: 1.75rem; }
+  .mid + .note { width: fit-content; margin: 2.5rem auto clamp(3.5rem, 6vw, 6rem); }
+  .cols { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(2.5rem, 7vw, 8rem); align-items: start; }
+  .go { width: 100%; margin-top: 2rem; }
+  aside { padding: clamp(1.5rem, 3vw, 3rem); background: var(--cream); }
+  aside a { display: inline-block; margin-top: 0.5rem; padding-block: 0.6rem; font-weight: 400; }
+  .receipt { margin-block: 3.5rem 1.5rem; padding: clamp(1.5rem, 4vw, 4rem); }
+  @media (max-width: 800px) { .cols { grid-template-columns: minmax(0, 1fr); } aside { order: -1; } }
+</style>

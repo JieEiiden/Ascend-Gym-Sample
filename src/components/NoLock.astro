@@ -1,0 +1,11 @@
+---
+// Reassurance under the main join buttons. It must match the FAQ answers on cancelling and upgrading.
+import type { Lang } from '../data/site';
+import { dict } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<p class="nolock">{dict[lang].cta.promise}</p>
+<style>
+  .nolock { margin-top: 1.1rem; font-size: 1rem; font-weight: 400; }
+</style>

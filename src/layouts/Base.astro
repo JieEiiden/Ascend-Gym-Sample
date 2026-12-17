@@ -1,0 +1,91 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { contact, HIDE_FROM_SEARCH, routes, type Lang, type Page } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang; page?: Page; title?: string; over?: boolean }
+// `over`: the page opens with a full-screen photo, so the header floats on top of it.
+const { lang, page, title, over = false } = Astro.props;
+const t = dict[lang];
+const [name, description] = page ? t.meta[page] : [title ?? '', ''];
+const full = page === 'home' ? name : `${name} | Ascend Fitness Pamulang`;
+const abs = (p: string) => new URL(p, Astro.site).href;
+// Registering and paying: fewer ways out.
+const focus = page === 'register' || page === 'payment';
+const showBar = !focus && page !== 'trial' && page !== undefined;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    {description && <meta name="description" content={description} />}
+    <meta name="theme-color" content="#2e2011" />
+    <link rel="icon" href="/favicon.png" />
+    {(HIDE_FROM_SEARCH || !page || page === 'payment') && <meta name="robots" content="noindex" />}
+    {page && <link rel="canonical" href={abs(url(lang, page))} />}
+    {page && (['id', 'en'] as const).map((l) => <link rel="alternate" hreflang={l} href={abs(routes[page][l])} />)}
+    {page && <link rel="alternate" hreflang="x-default" href={abs(routes[page].en)} />}
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={abs('/share.jpg')} />
+    <meta property="og:type" content="website" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body>
+    <a class="skip btn" href="#main">{t.nav.skip}</a>
+    <Header lang={lang} page={page} focus={focus} over={over} />
+    <main id="main" tabindex="-1"><slot /></main>
+    <Footer lang={lang} />
+    {showBar && (
+      <div class="joinbar no-print">
+        <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+        <a class="try" href={url(lang, 'trial')}>{t.nav.trial}</a>
+      </div>
+    )}
+    {contact.whatsapp && !focus && <a class="wa btn no-print" href={`https://wa.me/${contact.whatsapp}`}>WhatsApp</a>}
+  </body>
+</html>
+
+<script>
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      const img = e.target.querySelector('img')!;
+      const open = () => e.target.classList.add('open');
+      if (img.complete && img.naturalWidth) open();
+      else { img.addEventListener('load', open); img.addEventListener('error', open); }
+    }
+  }, { threshold: 0.12 });
+  // Browsers skip lazy images that are clipped away, so start each download shortly before it is needed.
+  const near = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.querySelector('img')!.loading = 'eager'; near.unobserve(e.target); }
+    }
+  }, { rootMargin: '900px 0px' });
+  document.querySelectorAll('.photo.reveal').forEach((p) => { near.observe(p); io.observe(p); });
+
+  // On the home page the fixed bar waits until the hero buttons have scrolled away.
+  const hero = document.querySelector('.hero .actions');
+  const bar = document.querySelector('.joinbar');
+  if (hero && bar) new IntersectionObserver(([e]) => bar.toggleAttribute('data-wait', e.isIntersecting || e.boundingClientRect.top > 0)).observe(hero);
+</script>
+
+<style>
+  main:focus { outline: none; }
+  .skip { position: fixed; top: 0.75rem; left: 0.75rem; z-index: 50; transform: translateY(-200%); }
+  .skip:not(:focus) { clip-path: inset(50%); }
+  .skip:focus { transform: none; }
+  .joinbar { display: none; }
+  .wa { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 15; }
+  @media (max-width: 800px) {
+    .joinbar { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; padding: 0.6rem 1.25rem; background: var(--white); border-top: 1px solid var(--line); transition: transform 0.7s var(--slow), visibility 0.7s; }
+    .joinbar[data-wait] { transform: translateY(100%); visibility: hidden; }
+    .joinbar .btn { min-height: 3.2rem; padding-inline: 1rem; }
+    .try { font-weight: 400; padding: 0.8rem 0.25rem; text-decoration: underline 1px; text-underline-offset: 0.4em; }
+    .wa { bottom: 5.5rem; }
+  }
+</style>

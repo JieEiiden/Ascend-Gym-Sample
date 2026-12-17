@@ -1,0 +1,201 @@
+---
+// The building, floor by floor. Each floor is a full-screen scene; the lift at the edge follows the reader.
+import Building from './Building.astro';
+import Photo from './Photo.astro';
+import mark from '../photos/mark.png';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const t = dict[lang];
+const s = t.climb.stops;
+const join = url(lang, 'register');
+---
+<section class="climb" id="climb">
+  <Building lang={lang} />
+
+  <div class="building">
+    <div class="shaft">
+      <nav class="lift" aria-label={t.climb.drawing}>
+        <a class="return" href="#building"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4-8 4-8-4zM4 11l8 4 8-4M4 16l8 4 8-4M4 6v10M20 6v10" /></svg><span>{t.climb.back}</span></a>
+        <a href="#stop-third" data-floor="2" aria-label={`${s.third.level}: ${s.third.title}`}>3</a>
+        <a href="#stop-second" data-floor="1" aria-label={`${s.second.level}: ${s.second.title}`}>2</a>
+        <a href="#stop-desk" data-floor="0" aria-label={`${s.ground.level}: ${s.desk.title}`}>G</a>
+        <img src={mark.src} alt="" width="44" height="44" />
+      </nav>
+    </div>
+
+    <article class="desk wrap" id="stop-desk" data-level="0">
+      <h3>{s.desk.title}</h3>
+      <div class="text"><p>{s.desk.text}</p><a class="btn-quiet" href={join}>{t.cta.join}</a></div>
+    </article>
+
+    <article id="stop-ground" data-level="0">
+      <div class="bleed">
+        <Photo name="lockers" alt={s.ground.alt[0]} sizes="100vw" class="scene" position="55% 50%" />
+        <div class="over"><p class="level">{s.ground.level}</p><h3>{s.ground.title}</h3></div>
+      </div>
+      <div class="spread wrap" id="room-sauna">
+        <div class="text"><p>{s.ground.text}</p><a class="btn-quiet" href={join}>{t.cta.join}</a></div>
+        <Photo name="sauna" alt={s.ground.alt[1]} ratio="1/1" sizes="(max-width: 800px) 92vw, 55vw" />
+      </div>
+    </article>
+
+    <article id="stop-pool" data-level="0">
+      <div class="bleed">
+        <Photo name="pool" alt={s.pool.alt[0]} sizes="100vw" class="scene" position="60% 50%" />
+        <div class="over"><p class="level">{s.pool.level}</p><h3>{s.pool.title}</h3>
+          <div class="more"><p>{s.pool.text}</p><a class="btn-quiet" href={join}>{t.cta.join}</a></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="court dark" id="stop-court" data-level="0">
+      <Photo name="court" alt={s.court.alt[0]} sizes="(max-width: 800px) 100vw, 50vw" class="scene" />
+      <div class="text"><p class="level">{s.court.level}</p><h3>{s.court.title}</h3><p class="body">{s.court.text}</p><a class="btn-quiet" href={join}>{t.cta.join}</a></div>
+    </article>
+
+    <article id="stop-second" data-level="1">
+      <div class="bleed">
+        <Photo name="cardio" alt={s.second.alt[0]} sizes="100vw" class="scene" />
+        <div class="over"><p class="level">{s.second.level}</p><h3>{s.second.title}</h3>
+          <div class="more"><p>{s.second.text}</p><a class="btn-quiet" href={join}>{t.cta.join}</a></div>
+        </div>
+      </div>
+      <div class="studio wrap" id="room-studio">
+        <Photo name="studio" alt={s.second.alt[1]} ratio="4/5" sizes="(max-width: 800px) 92vw, 45vw" position="38% 50%" />
+        <ul aria-label={s.second.classesLabel}>{s.second.classes.map((c) => <li>{c}</li>)}</ul>
+      </div>
+    </article>
+
+    <article id="stop-third" data-level="2">
+      <div class="bleed">
+        <Photo name="weights" alt={s.third.alt[0]} sizes="100vw" class="scene" position="75% 50%" />
+        <div class="over"><p class="level">{s.third.level}</p><h3>{s.third.title}</h3></div>
+      </div>
+      <div class="top wrap" id="room-dumbbells">
+        <Photo name="dumbbells" alt={s.third.alt[1]} sizes="(max-width: 800px) 92vw, 55vw" class="wide" position="40% 50%" />
+        <div class="text"><p>{s.third.text}</p><a class="btn" href={join}>{t.cta.join}</a></div>
+        <Photo name="machines" alt={s.third.alt[2]} ratio="4/5" sizes="(max-width: 800px) 70vw, 34vw" class="tall" />
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+  import { travel } from '../scripts/travel';
+  const root = document.querySelector<HTMLElement>('.climb')!;
+  const stops = [...root.querySelectorAll<HTMLElement>('article[data-level]')];
+  const floors = [...root.querySelectorAll<HTMLElement>('[data-floor]')];
+  // Set on the marker itself: on the section it would restyle the whole building drawing at every step.
+  const marker = root.querySelector<HTMLElement>('.lift img')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let now = 0, target = 0, running = false;
+
+  // The lift leaves for the next floor as that floor's photo comes up the screen.
+  const measure = () => {
+    target = 0;
+    for (const el of stops) {
+      const level = Number(el.dataset.level);
+      if (level <= target) continue;
+      const p = Math.min(1, Math.max(0, 1 - el.getBoundingClientRect().top / innerHeight));
+      target += (level - target) * p;
+      if (p < 1) break;
+    }
+    floors.forEach((f) => f.toggleAttribute('data-here', Number(f.dataset.floor) === Math.round(target)));
+  };
+  const frame = () => {
+    now = still.matches ? target : now + (target - now) * 0.08;
+    if (Math.abs(target - now) < 0.001) now = target;
+    marker.style.setProperty('--lift', now.toFixed(4));
+    running = now !== target;
+    if (running) requestAnimationFrame(frame);
+  };
+  const update = () => {
+    measure();
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  };
+  floors.forEach((f) => f.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    travel(f.getAttribute('href')!.slice(1));
+  }));
+  // Back to the drawing, with the room the visitor just left still lit.
+  root.querySelector('.return')!.addEventListener('click', (e) => {
+    const m = e as MouseEvent;
+    if (m.metaKey || m.ctrlKey || m.shiftKey || m.altKey) return;
+    m.preventDefault();
+    const mid = innerHeight / 2;
+    const links = [...root.querySelectorAll<HTMLElement>('.index [data-room]')];
+    const above = links
+      .map((a) => ({ room: a.dataset.room!, top: document.getElementById(a.getAttribute('href')!.slice(1))!.getBoundingClientRect().top }))
+      .filter((x) => x.top <= mid)
+      .sort((a, b) => b.top - a.top);
+    const room = above[0]?.room ?? 'desk';
+    travel('building').then(() => document.getElementById('building')!.dispatchEvent(new CustomEvent('light', { detail: room })));
+  });
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+</script>
+
+<style>
+  .climb { --lift: 0; --cab: 3.25rem; --edge: clamp(0.75rem, 2vw, 2rem); }
+  .building { position: relative; }
+
+  .shaft { position: absolute; inset: 0 var(--edge) 0 auto; z-index: 5; width: var(--cab); padding-top: calc(var(--cab) + 1rem); pointer-events: none; }
+  .lift { position: sticky; top: calc(50svh - 2.25 * var(--cab)); display: grid; width: var(--cab); height: calc(4.5 * var(--cab)); align-content: space-between; background: var(--wood); color: var(--white); pointer-events: auto; }
+  .lift::before { content: ''; position: absolute; inset: var(--cab) 50%; border-left: 1px solid rgb(255 255 255 / 0.35); }
+  .lift a { position: relative; display: grid; place-items: center; height: var(--cab); background: var(--wood); font: 400 1.35rem/1 var(--serif); font-variant-numeric: lining-nums; text-decoration: none; }
+  .lift .return { position: absolute; right: 0; bottom: calc(100% + 0.5rem); display: flex; align-items: center; width: auto; min-width: var(--cab); font: 400 1rem/1 var(--sans); }
+  .return svg { flex: none; width: var(--cab); padding: calc(var(--cab) * 0.24); fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; }
+  .return span { order: -1; max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width 0.8s var(--slow), padding 0.8s var(--slow); }
+  .return:focus-visible span { max-width: 16rem; padding-left: 1.25rem; }
+  @media (hover: hover) { .return:hover span { max-width: 16rem; padding-left: 1.25rem; } }
+  .lift a:hover { color: var(--gold); }
+  .lift a:focus-visible { outline-offset: -4px; z-index: 2; }
+  .lift img { position: absolute; left: 0; bottom: calc(var(--lift) / 2 * (100% - var(--cab))); width: var(--cab); height: var(--cab); pointer-events: none; }
+
+  h3 { font-size: clamp(2.75rem, 7.6vw, 8rem); max-width: 10em; }
+  .level { margin-bottom: 1.1rem; color: var(--gold); font-size: clamp(1.1rem, 1.5vw, 1.4rem); font-weight: 400; }
+  .more { display: flex; justify-content: space-between; align-items: end; gap: 1rem 4rem; margin-top: 1.75rem; padding-right: calc(var(--cab) + 1rem); }
+  .more .btn-quiet { flex: none; }
+  .text > p:not(.level), .more p { font-size: clamp(1.15rem, 1.55vw, 1.5rem); line-height: 1.5; }
+  .text .btn-quiet { margin-top: 1rem; }
+  .text .btn { margin-top: 2rem; }
+
+  .desk { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(2rem, 6vw, 7rem); align-items: end; padding-block: var(--space); padding-right: calc(var(--cab) + 1.5rem); }
+  .spread, .studio, .top { padding-block: var(--space); padding-right: calc(var(--cab) + 1.5rem); }
+  .spread { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(2rem, 7vw, 8rem); align-items: end; }
+
+  .court { display: grid; grid-template-columns: 1fr 1fr; }
+  .court :global(.photo) { height: 100svh; min-height: 38rem; }
+  .court .text { align-self: center; padding: 4rem calc(var(--cab) + 3rem) 4rem clamp(2rem, 6vw, 7rem); }
+  .court h3 { font-size: clamp(2.75rem, 5.2vw, 5.75rem); }
+  .court .body { margin-top: 1.75rem; }
+
+  .studio { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(2rem, 7vw, 8rem); align-items: center; }
+  .studio li { padding-block: clamp(1rem, 2vw, 2rem); border-bottom: 1px solid var(--line); font: 400 clamp(2.75rem, 6.4vw, 7rem)/1.05 var(--serif); letter-spacing: -0.03em; white-space: nowrap; }
+  .studio li:first-child { border-top: 1px solid var(--line); }
+
+  .top { display: grid; grid-template-columns: 7fr 4fr; gap: clamp(2rem, 5vw, 6rem); }
+  .top .text { align-self: end; }
+  .top :global(.tall) { grid-column: 2; }
+  .top :global(.wide) { grid-row: 1 / 3; }
+  .top .text { grid-column: 2; grid-row: 2; }
+  .top :global(.tall) { grid-row: 1; }
+
+  @media (max-width: 800px) {
+    .climb { --cab: 2.75rem; --edge: 0px; }
+    .more { display: block; }
+    .bleed h3 { padding-right: 1.5rem; }
+    .desk, .spread, .studio, .top, .court { grid-template-columns: minmax(0, 1fr); }
+    .desk, .spread, .studio, .top { padding-block: 4rem; padding-right: 0; gap: 2.5rem; }
+    .desk > *, .spread .text, .top .text, .studio ul { padding-right: var(--cab); }
+    .court :global(.photo) { height: auto; min-height: 0; aspect-ratio: 4/5; }
+    .court .text { padding: 2.5rem calc(var(--cab) + 1rem) 4rem var(--gutter); }
+    .top :global(.wide), .top :global(.tall), .top .text { grid-column: 1; grid-row: auto; }
+    .top :global(.tall) { width: 72%; }
+    .top :global(.wide) { aspect-ratio: 4/3; }
+    .lift { height: calc(4 * var(--cab)); top: calc(45svh - 2 * var(--cab)); }
+  }
+</style>

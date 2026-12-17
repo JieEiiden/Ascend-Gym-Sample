@@ -1,0 +1,14 @@
+node_modules
+dist
+.astro
+.vercel
+.env*
+.claude
+.playwright-mcp
+
+# Kept on this computer only: screenshots of other gyms' sites, and the full-size original photos.
+references
+assets
+
+# My own checklist: notes on what to replace for a real gym.
+SAMPLES.md

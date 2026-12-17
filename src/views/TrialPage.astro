@@ -1,0 +1,71 @@
+---
+import NoLock from '../components/NoLock.astro';
+import Base from '../layouts/Base.astro';
+import Field from '../components/Field.astro';
+import Photo from '../components/Photo.astro';
+import Sample from '../components/Sample.astro';
+import { hours, trialBonus, trialTimes, type Lang } from '../data/site';
+import SampleNote from '../components/SampleNote.astro';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const p = t.trialPage;
+---
+<Base lang={lang} page="trial">
+  <div class="split" id="trial" data-title={p.passTitle}>
+    <Photo name="doorway" alt={t.trial.alt} sizes="(max-width: 800px) 100vw, 50vw" position="52% 45%" eager />
+    <div class="side">
+      <div data-form>
+        <h1>{p.title}</h1>
+        <p class="lede">{p.text}</p>
+        {trialBonus.days > 0 && <p class="offer">{t.cta.bonus}<Sample lang={lang} when={trialBonus.sample} /></p>}
+        <SampleNote lang={lang} />
+        <form method="dialog" novalidate>
+          <Field name="name" label={p.name} rule="name" error={t.errors.name} autocomplete="name" />
+          <Field name="phone" label={p.phone} rule="phone" type="tel" error={t.errors.phone} autocomplete="tel" />
+          <Field name="date" label={p.date} rule="date" type="date" error={t.errors.date} />
+          <Field name="time" label={p.time} rule="time" error={t.errors.time}>
+            <option value="">{p.pick}</option>
+            {trialTimes.map((h) => <option>{h}</option>)}
+          </Field>
+          <button class="btn-trial">{p.submit}</button>
+        </form>
+        <p class="after">{p.already}</p>
+        <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+        <div class="center"><NoLock lang={lang} /></div>
+      </div>
+      <div data-pass hidden>
+        <h1 tabindex="-1" data-out="title"></h1>
+        <div class="pass">
+          <p class="name">{p.pass}</p>
+          <dl class="facts">
+            <div><dt>{p.name}</dt><dd data-out="name"></dd></div>
+            <div><dt>{p.day}</dt><dd data-out="date"></dd></div>
+            <div><dt>{p.arrive}</dt><dd><span data-out="time"></span><Sample lang={lang} when={hours.sample} /></dd></div>
+            <div><dt>{p.code}</dt><dd data-out="code"></dd></div>
+          </dl>
+          <p>{p.passNote}</p>
+        </div>
+        <p class="note">{p.demo}</p>
+        <p class="after">{trialBonus.days > 0 ? <>{t.cta.bonus}<Sample lang={lang} when={trialBonus.sample} /></> : p.after}</p>
+        <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+        <div class="center"><NoLock lang={lang} /></div>
+        <button class="again" type="button" data-again>{p.again}</button>
+      </div>
+    </div>
+  </div>
+</Base>
+<script>import '../scripts/checkout';</script>
+<style>
+  h1 { font-size: clamp(2.75rem, 5.4vw, 5.75rem); }
+  h1:focus { outline: none; }
+  form button, .side .btn { width: 100%; }
+  form button { margin-top: 2.75rem; }
+  .offer { margin-top: 1rem; font-weight: 400; }
+  .after { margin-block: 3rem 1.1rem; font: 400 1.75rem/1.3 var(--serif); letter-spacing: -0.015em; }
+  .pass { margin-block: 2.5rem 1.25rem; padding: clamp(1.5rem, 3vw, 3rem); background: var(--cream); border-top: 6px solid var(--trial); }
+  .pass .name { font: 400 2rem/1.2 var(--serif); letter-spacing: -0.015em; margin-bottom: 1rem; }
+  .pass dl { margin-bottom: 1.5rem; }
+  .again { display: block; margin: 0.75rem auto 0; padding: 0.75rem 1.5rem; background: none; border: 0; font-weight: 400; text-decoration: underline; text-underline-offset: 0.4em; cursor: pointer; }
+</style>

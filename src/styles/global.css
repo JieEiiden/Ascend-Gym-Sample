@@ -1,0 +1,150 @@
+@import '@fontsource/playfair-display/latin-400.css';
+@import '@fontsource/playfair-display/latin-500.css';
+@import '@fontsource/manrope/latin-300.css';
+@import '@fontsource/manrope/latin-400.css';
+
+:root {
+  --wood: #2e2011;
+  --white: #fff;
+  --cream: #fdfbd4;
+  --black: #000;
+  --gold: #e8c56a; /* from the logo: dark areas and fills only */
+  --trial: #ffed29; /* free trial button only */
+  --line: rgb(46 32 17 / 0.2);
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'Manrope', system-ui, sans-serif;
+  --gutter: clamp(1.25rem, 4vw, 4.5rem);
+  --space: clamp(6rem, 13vw, 13rem);
+  --slow: cubic-bezier(0.22, 0.7, 0.18, 1);
+  --header: 6rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--white); color: var(--wood); font: 300 1.125rem/1.65 var(--sans); overflow-x: clip; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 0.4em; text-decoration-thickness: 1px; }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+h1 { font-size: clamp(3rem, 8.2vw, 8.5rem); }
+h2 { font-size: clamp(2.6rem, 6.2vw, 6.5rem); }
+h3 { font-size: clamp(2rem, 3.6vw, 3.5rem); }
+p { max-width: 32em; text-wrap: pretty; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[tabindex='-1']:focus { outline: none; }
+[hidden] { display: none !important; }
+
+.wrap { width: min(96rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.section { padding-block: var(--space); }
+.cream { background: var(--cream); }
+.dark { background: var(--wood); color: var(--white); }
+.center { text-align: center; }
+.center p { margin-inline: auto; }
+.lede { font-size: clamp(1.15rem, 1.55vw, 1.5rem); line-height: 1.5; margin-top: 1.75rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A photo that fills the screen, with words along its lower edge. */
+.bleed { position: relative; display: grid; min-height: 100svh; overflow: hidden; background: var(--wood); color: var(--white); }
+.bleed > .photo { position: absolute; inset: 0; background: var(--wood); }
+.bleed::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(46 32 17 / 0.72), rgb(46 32 17 / 0) 11rem); pointer-events: none; }
+.bleed > .over { position: relative; z-index: 1; align-self: end; padding: 11rem var(--gutter) clamp(2.5rem, 4.5vw, 4.5rem); background: linear-gradient(to top, rgb(46 32 17 / 0.95), rgb(46 32 17 / 0.72) calc(100% - 11rem), rgb(46 32 17 / 0)); }
+
+.page-head { padding-block: clamp(5rem, 10vw, 10rem) clamp(4rem, 8vw, 8rem); text-align: center; }
+.page-head p { margin-inline: auto; }
+
+/* Title on the left, answers on the right. */
+.ledger { display: grid; grid-template-columns: 5fr 7fr; gap: 2rem clamp(2rem, 6vw, 7rem); padding-block: clamp(3rem, 6vw, 6rem); border-top: 1px solid var(--wood); }
+.ledger > h2 { font-size: clamp(2.2rem, 4vw, 4.25rem); }
+@media (min-width: 801px) { .ledger > h2 { position: sticky; top: calc(var(--header) + 2rem); align-self: start; } }
+@media (max-width: 800px) { .ledger { grid-template-columns: minmax(0, 1fr); } }
+
+/* A photo beside a form. */
+.split { display: grid; grid-template-columns: 5fr 6fr; }
+.split > .photo { position: sticky; top: 0; height: 100svh; }
+.split > .side { width: min(46rem, 100%); padding: clamp(3rem, 6vw, 6rem) clamp(1.25rem, 5vw, 6rem) var(--space); justify-self: center; }
+@media (max-width: 800px) { .split { grid-template-columns: minmax(0, 1fr); } .split > .photo { position: static; height: auto; aspect-ratio: 16/10; } .split > .side { padding-inline: var(--gutter); } }
+
+/* Buttons. The solid .btn is always the step towards becoming a member. */
+.btn, .btn-trial {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 4rem; padding: 0.9rem 2.75rem;
+  border: 0; font-weight: 400; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+  transition: background-color 0.6s var(--slow), color 0.6s var(--slow);
+}
+.btn { background: var(--black); color: var(--white); }
+.btn:hover { background: var(--wood); }
+.dark .btn, .bleed .btn { background: var(--gold); color: var(--black); }
+.dark .btn:hover, .bleed .btn:hover { background: var(--white); }
+.btn-trial { background: var(--trial); color: var(--black); }
+.btn-trial:hover { background: var(--black); color: var(--white); }
+.bleed .btn-trial:hover { background: var(--white); color: var(--black); }
+.btn-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 4rem; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.5em; transition: text-underline-offset 0.5s var(--slow); }
+.btn-quiet:hover { text-underline-offset: 0.3em; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2.5rem; margin-top: 2.75rem; }
+.center .actions { justify-content: center; }
+
+.sample { display: inline-block; margin-inline-start: 0.5em; padding: 0.1em 0.5em; border: 1px dashed currentColor; font: 400 0.8125rem/1.4 var(--sans); letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+
+/* Photos open from the floor up when they come into view. */
+.photo { overflow: hidden; background: var(--cream); }
+/* For the dimming below. :where keeps photos with their own position as they are. */
+:where(.building) .photo { position: relative; }
+.photo picture { display: block; height: 100%; }
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Forms */
+.field { margin-top: 2.25rem; }
+.field > label, .legend { display: block; margin-bottom: 0.6rem; padding: 0; font-weight: 400; }
+.field input, .field select {
+  width: 100%; min-height: 3.75rem; padding: 0.5rem 0; background: transparent; border: 0; border-bottom: 1px solid var(--wood); border-radius: 0; font-size: 1.3rem; font-weight: 300; transition: border-color 0.4s, box-shadow 0.4s;
+}
+.field input:focus-visible, .field select:focus-visible { outline: none; border-color: var(--black); box-shadow: 0 2px 0 var(--black); }
+.error { margin-top: 0.5rem; color: #9b1c0c; font-size: 0.95rem; font-weight: 400; }
+.error:empty { display: none; }
+[aria-invalid='true'] { border-color: #9b1c0c !important; box-shadow: 0 1px 0 #9b1c0c !important; }
+.choice { position: relative; display: block; padding: 1.6rem 1.5rem 1.6rem 3.75rem; border: 1px solid var(--line); cursor: pointer; transition: background-color 0.5s var(--slow), border-color 0.5s; }
+.choice + .choice { margin-top: -1px; }
+.choice input { position: absolute; left: 1.5rem; top: 1.95rem; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--black); }
+.choice:has(:checked) { z-index: 1; background: var(--cream); border-color: var(--black); }
+.choice:has(:focus-visible) { outline: 2px solid var(--black); outline-offset: 3px; }
+.choice .name { display: block; font: 400 1.75rem/1.2 var(--serif); letter-spacing: -0.015em; }
+.terms { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+.terms label { position: relative; display: grid; place-items: center; min-height: 3.75rem; padding: 0.5rem; cursor: pointer; font-weight: 400; text-align: center; line-height: 1.2; }
+.terms label::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--black); transform: scaleX(0); transition: transform 0.7s var(--slow); }
+.terms input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.terms label:has(:checked)::after { transform: none; }
+.terms label:has(:focus-visible) { outline: 2px solid var(--black); outline-offset: -2px; }
+.facts > div { display: flex; justify-content: space-between; gap: 1.5rem; padding-block: 1.15rem; border-bottom: 1px solid var(--line); }
+.facts dd { font-weight: 400; text-align: right; overflow-wrap: anywhere; }
+.facts .sum { font: 400 2rem/1.3 var(--serif); letter-spacing: -0.015em; border-bottom: 0; font-variant-numeric: lining-nums; }
+.facts .sum dd { font: inherit; }
+.note { padding: 1rem 1.25rem; border: 1px dashed var(--wood); font-weight: 400; font-size: 0.975rem; max-width: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .photo.reveal:not(.scene) > picture { clip-path: inset(100% 0 0 0); transition: clip-path 1.4s var(--slow); }
+  .js .photo.reveal:not(.scene) { background: transparent; }
+  .js .photo.reveal.open:not(.scene) > picture { clip-path: inset(0); }
+  /* A scene the visitor is travelling to: dim on the way, lit on arrival. */
+  .building .photo::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.5s var(--slow); }
+  .unlit .photo::after { opacity: 0.7; transition-duration: 0.3s; }
+  @supports (animation-timeline: view()) {
+    .photo.reveal img { animation: drift linear both; animation-timeline: view(); }
+  }
+  @keyframes drift { from { transform: scale(1.1) translateY(-3%); } to { transform: scale(1.1) translateY(3%); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
+}
+@media (max-width: 800px) {
+  :root { --header: 4.5rem; }
+  .actions { gap: 0.5rem; }
+  .actions > * { flex: 1 1 100%; }
+  body:has(.joinbar) { padding-bottom: 4.5rem; }
+  .building .bleed { min-height: calc(100svh - 4.5rem); }
+}
+@media print {
+  .site-header, .site-footer, .no-print { display: none !important; }
+}

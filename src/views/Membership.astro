@@ -1,0 +1,59 @@
+---
+import NoLock from '../components/NoLock.astro';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Photo from '../components/Photo.astro';
+import Plans from '../components/Plans.astro';
+import Trial from '../components/Trial.astro';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const m = t.membership;
+// Row 2 (every other branch) is the one thing Regular does not include.
+const regular = (i: number) => i !== 1;
+---
+<Base lang={lang} page="membership" over>
+  <PageHero photo="dumbbells" alt={t.climb.stops.third.alt[1]} position="35% 50%" title={m.title} text={m.text} />
+  <section class="section cream"><div class="wrap"><Plans lang={lang} /></div></section>
+  <section class="section">
+    <div class="wrap compare center">
+      <h2>{m.compare}</h2>
+      <table>
+        <thead><tr><th scope="col"><span class="sr">{m.feature}</span></th><th scope="col">{t.plans.regular.name}</th><th scope="col">{t.plans.all.name}</th></tr></thead>
+        <tbody>
+          {m.rows.map((name, i) => (
+            <tr><th scope="row">{name}</th>{[regular(i), true].map((y) => <td class:list={{ no: !y }}>{y ? m.yes : m.no}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+      <div class="actions"><a class="btn" href={url(lang, 'register')}>{t.cta.join}</a></div>
+    </div>
+  </section>
+  <Trial lang={lang} />
+  <section class="last">
+    <div class="wrap ask">
+      <Photo name="pulldown" alt={m.alt} sizes="(max-width: 800px) 92vw, 40vw" ratio="1/1" />
+      <div>
+        <h2>{m.nextTitle}</h2>
+        <p class="lede">{m.next}</p>
+        <div class="actions"><a class="btn" href={url(lang, 'register')}>{t.cta.join}</a><a class="btn-quiet" href={url(lang, 'faq')}>{m.nextLink}</a></div>
+        <NoLock lang={lang} />
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .compare { max-width: 76rem; }
+  table { width: 100%; margin-top: clamp(2.5rem, 5vw, 5rem); border-collapse: collapse; text-align: center; line-height: 1.35; }
+  th, td { padding: clamp(1.1rem, 1.8vw, 1.8rem) 0.5rem; border-bottom: 1px solid var(--line); }
+  tbody th { font-weight: 300; text-align: left; padding-left: 0; }
+  thead th { font: 400 clamp(1.3rem, 2.4vw, 2.25rem)/1.2 var(--serif); letter-spacing: -0.015em; border-color: var(--wood); }
+  td { font-weight: 400; width: 27%; }
+  .no { font-weight: 300; opacity: 0.8; }
+  .last { padding-bottom: var(--space); }
+  .ask { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(2rem, 7vw, 8rem); align-items: center; }
+  .ask h2 { font-size: clamp(2.4rem, 5vw, 5.25rem); }
+  @media (max-width: 800px) { .ask { grid-template-columns: minmax(0, 1fr); } }
+</style>

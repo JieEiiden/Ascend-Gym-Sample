@@ -1,0 +1,92 @@
+---
+import Logo from './Logo.astro';
+import type { Lang, Page } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang; page?: Page; focus: boolean; over: boolean }
+const { lang, page, focus, over } = Astro.props;
+const t = dict[lang];
+const other: Lang = lang === 'id' ? 'en' : 'id';
+const links = ['membership', 'branches', 'location', 'faq'] as const;
+---
+<header class:list={['site-header', over && 'over']}>
+  <div class="bar">
+    <nav class="links" aria-label={t.nav.label}>
+      {links.map((p) => <a href={url(lang, p)} aria-current={p === page ? 'page' : undefined}>{t.nav[p]}</a>)}
+    </nav>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" data-open={t.nav.menu} data-close={t.nav.close}>{t.nav.menu}</button>
+    <a class="home" href={url(lang, 'home')}><Logo /></a>
+    <div class="side">
+      <a class="lang" href={url(other, page ?? 'home')} hreflang={other} lang={other} data-keep-query><span aria-hidden="true">{t.nav.langShort}</span><span class="sr">{t.nav.lang}</span></a>
+      <a class="trial" href={url(lang, 'trial')} aria-current={page === 'trial' ? 'page' : undefined}>{t.nav.trial}</a>
+      {!focus && <a class="btn join" href={url(lang, 'register')}>{t.cta.join}</a>}
+    </div>
+  </div>
+  <nav id="menu" class="menu dark" aria-label={t.nav.menu} hidden>
+    {links.map((p) => <a href={url(lang, p)} aria-current={p === page ? 'page' : undefined}>{t.nav[p]}</a>)}
+    <a href={url(lang, 'trial')}>{t.nav.trial}</a>
+    <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+  </nav>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('.site-header')!;
+  const btn = document.querySelector<HTMLButtonElement>('.menu-btn')!;
+  const menu = document.getElementById('menu')!;
+  const set = (open: boolean) => {
+    menu.hidden = !open;
+    document.body.style.overflow = open ? 'hidden' : '';
+    header.classList.toggle('menu-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = (open ? btn.dataset.close : btn.dataset.open)!;
+  };
+  btn.addEventListener('click', () => set(menu.hidden));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { set(false); btn.focus(); }
+  });
+  matchMedia('(min-width: 1181px)').addEventListener('change', () => set(false));
+
+  // Step aside while the reader moves down, come back when they move up.
+  let last = scrollY;
+  const move = () => {
+    const y = Math.max(0, scrollY);
+    header.classList.toggle('top', y < 40);
+    if (document.documentElement.classList.contains('travelling')) { header.classList.add('away'); last = y; return; }
+    if (Math.abs(y - last) < 6 && y > 40) return;
+    header.classList.toggle('away', y > last && y > innerHeight * 0.3 && menu.hidden);
+    last = y;
+  };
+  addEventListener('scroll', move, { passive: true });
+  header.addEventListener('focusin', () => header.classList.remove('away'));
+  move();
+
+  // Keep the chosen plan when switching language.
+  const lang = document.querySelector<HTMLAnchorElement>('[data-keep-query]')!;
+  lang.addEventListener('click', () => { lang.href = lang.pathname + location.search + location.hash; });
+</script>
+
+<style>
+  .site-header { position: sticky; top: 0; z-index: 20; background: var(--white); border-bottom: 1px solid var(--line); transition: transform 0.8s var(--slow), background-color 0.6s var(--slow), color 0.6s var(--slow), border-color 0.6s; }
+  .site-header.away { transform: translateY(-101%); }
+  .site-header.over { position: fixed; inset: 0 0 auto; }
+  .over:is(.top, .menu-open), .menu-open { color: var(--white); border-color: rgb(255 255 255 / 0.25); }
+  .over.top { background: transparent; }
+  .menu-open, .over.top.menu-open { background: var(--wood); }
+  .over.top .join { background: var(--gold); color: var(--black); }
+  .over.top .join:hover { background: var(--white); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2rem; height: var(--header); padding-inline: var(--gutter); }
+  .links, .side { display: flex; align-items: center; gap: clamp(1.1rem, 2.2vw, 2.5rem); font-size: 1rem; font-weight: 400; white-space: nowrap; }
+  .side { justify-content: flex-end; }
+  .links a, .lang, .trial { text-decoration: underline transparent 1px; padding-block: 0.75rem; transition: text-decoration-color 0.5s; }
+  .links a:hover, .links a[aria-current], .lang:hover, .trial:hover, .trial[aria-current] { text-decoration-color: currentColor; }
+  .home { display: block; padding-block: 0.5rem; }
+  .join { min-height: 3.25rem; padding: 0.5rem 1.75rem; }
+  .menu-btn, .menu { display: none; }
+  @media (max-width: 1180px) {
+    .links, .side .trial, .side .join { display: none; }
+    .menu-btn { display: block; justify-self: start; min-height: 2.75rem; padding: 0; background: none; border: 0; font-weight: 400; cursor: pointer; }
+    .lang { min-width: 2.75rem; text-align: right; }
+    .menu:not([hidden]) { display: grid; position: absolute; inset: 100% 0 auto; height: calc(100dvh - var(--header)); align-content: end; justify-items: start; gap: 0.35rem; padding: 2rem var(--gutter) 2.5rem; overflow: auto; }
+    .menu a:not(.btn) { font: 400 clamp(2.4rem, 11vw, 4rem)/1.15 var(--serif); letter-spacing: -0.025em; text-decoration: none; padding-block: 0.15rem; }
+    .menu .btn { margin-top: 2rem; width: 100%; }
+  }
+</style>

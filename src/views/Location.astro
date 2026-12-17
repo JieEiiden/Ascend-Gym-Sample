@@ -1,0 +1,32 @@
+---
+import NoLock from '../components/NoLock.astro';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Sample from '../components/Sample.astro';
+import Visit from '../components/Visit.astro';
+import Trial from '../components/Trial.astro';
+import { map, parkingIsSample, type Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const l = t.locationPage;
+---
+<Base lang={lang} page="location" over>
+  <PageHero photo="pool" alt={t.climb.stops.pool.alt[0]} position="60% 50%" title={l.title} />
+  <div class="bottom">
+    <Visit lang={lang}>
+      <div><dt>{l.parking}<Sample lang={lang} when={parkingIsSample} /></dt><dd>{l.parkingText}</dd></div>
+      <div><dt>{l.first}</dt><dd>{l.firstText}</dd></div>
+    </Visit>
+    <div class="wrap center"><div class="actions">
+      <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+      <a class="btn-quiet" href={map.directions}>{t.cta.directions}</a>
+    </div><NoLock lang={lang} /></div>
+  </div>
+  <Trial lang={lang} />
+</Base>
+<style>
+  .bottom { padding-bottom: clamp(3rem, 5vw, 5rem); }
+  .bottom .actions { margin-top: clamp(3rem, 5vw, 5rem); }
+</style>

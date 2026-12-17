@@ -1,0 +1,32 @@
+---
+// Bright yellow appears only on the free trial button.
+import NoLock from './NoLock.astro';
+import Sample from './Sample.astro';
+import Photo from './Photo.astro';
+import { trialBonus, type Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+---
+<section class="trial section">
+  <div class="wrap grid">
+    <div class="say">
+      <h2>{t.trial.title}</h2>
+      <p class="lede">{t.trial.text}</p>
+      {trialBonus.days > 0 && <p class="offer">{t.cta.bonus}<Sample lang={lang} when={trialBonus.sample} /></p>}
+      <div class="actions">
+        <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+        <a class="btn-trial" href={url(lang, 'trial')}>{t.cta.trial}</a>
+      </div>
+      <NoLock lang={lang} />
+    </div>
+    <Photo name="doorway" alt={t.trial.alt} sizes="(max-width: 800px) 92vw, 50vw" ratio="5/6" position="50% 45%" />
+  </div>
+</section>
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 7vw, 8rem); align-items: center; }
+  .actions { gap: 1rem; }
+  .offer { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font: 400 clamp(1.4rem, 1.9vw, 1.9rem)/1.3 var(--serif); letter-spacing: -0.015em; }
+  @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

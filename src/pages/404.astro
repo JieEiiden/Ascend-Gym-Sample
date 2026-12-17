@@ -1,0 +1,7 @@
+---
+// Hosts serve this one file for every missing address, so Indonesian addresses are sent on to the Indonesian version.
+import NotFound from '../views/NotFound.astro';
+---
+<NotFound lang="en">
+  <script is:inline>if (location.pathname.startsWith('/id/')) location.replace('/id/not-found/');</script>
+</NotFound>

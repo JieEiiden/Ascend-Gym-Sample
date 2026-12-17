@@ -1,0 +1,13 @@
+---
+// Shown above every form: this is a sample site, and nothing typed here is sent or saved.
+import type { Lang } from '../data/site';
+import { dict } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const n = dict[lang].sampleNote;
+---
+<p class="note sample-note">{n.text}</p>
+<noscript><p class="note sample-note">{n.noscript}</p></noscript>
+<style>
+  .sample-note { margin-block: 2rem; }
+</style>

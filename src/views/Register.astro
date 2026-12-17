@@ -1,0 +1,105 @@
+---
+import NoLock from '../components/NoLock.astro';
+import Base from '../layouts/Base.astro';
+import Field from '../components/Field.astro';
+import Photo from '../components/Photo.astro';
+import Sample from '../components/Sample.astro';
+import { plans, rupiah, terms, type Lang, type PlanId } from '../data/site';
+import SampleNote from '../components/SampleNote.astro';
+import { dict, fill, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const r = t.register;
+const ids: PlanId[] = ['regular', 'all'];
+const names = { plans: { regular: t.plans.regular.name, all: t.plans.all.name }, terms: t.plans.terms, month: t.plans.month, paid: t.plans.paid };
+// Opens on 12 months, like the plans on the home page. The full amount is always shown.
+const first = 12;
+---
+<Base lang={lang} page="register">
+  <div class="split reg">
+    <Photo name="machines" alt={t.climb.stops.third.alt[2]} sizes="(max-width: 800px) 100vw, 46vw" position="45% 60%" eager />
+    <div class="side">
+    <h1>{r.title}</h1>
+    <ol class="steps">{r.steps.map((s, i) => <li data-mark aria-current={i === 0 ? 'step' : undefined}><span>{i + 1}</span>{s}</li>)}</ol>
+
+    <p class="note bonus" data-bonus hidden>{r.bonusNote}</p>
+    <SampleNote lang={lang} />
+    <form id="register" method="dialog" novalidate data-names={JSON.stringify(names)} data-next={url(lang, 'payment')}>
+      <section data-step>
+        <h2 tabindex="-1">{r.plan}</h2>
+        <fieldset>
+          <legend class="sr">{r.plan}</legend>
+          {ids.map((id) => (
+            <label class="choice">
+              <input type="radio" name="plan" value={id} checked={id === 'regular'} />
+              <span class="head"><span class="name">{t.plans[id].name}</span><span class="cost"><span data-out={`price-${id}`}>{rupiah(Math.round(plans[id].price[first] / first / 1000) * 1000)} {t.plans.month}</span><Sample lang={lang} when={plans[id].sample} /></span></span>
+              <span class="full" data-out={`full-${id}`}>{fill(t.plans.paid, { price: rupiah(plans[id].price[first]), term: t.plans.terms[first] })}</span>
+              <span>{t.plans[id].items[0]}</span>
+            </label>
+          ))}
+        </fieldset>
+        <fieldset class="field">
+          <legend class="legend">{t.plans.term}</legend>
+          <div class="terms">{terms.map((n) => <label><input type="radio" name="term" value={n} checked={n === first} />{t.plans.terms[n]}</label>)}</div>
+        </fieldset>
+        <Field name="start" label={r.start} rule="date" type="date" error={t.errors.date} />
+        <button class="btn next">{r.next}</button>
+        <p class="unsure">{r.unsure} <a href={url(lang, 'trial')}>{t.cta.trial}</a></p>
+      </section>
+
+      <section data-step hidden>
+        <h2 tabindex="-1">{r.steps[1]}</h2>
+        <Field name="name" label={r.name} rule="name" error={t.errors.name} autocomplete="name" />
+        <Field name="phone" label={r.phone} rule="phone" type="tel" error={t.errors.phone} autocomplete="tel" />
+        <Field name="email" label={r.email} rule="email" type="email" error={t.errors.email} autocomplete="email" />
+        <button class="btn next">{r.next}</button>
+        <button class="back" type="button" data-go="1">{r.back}</button>
+      </section>
+
+      <section data-step hidden>
+        <h2 tabindex="-1">{r.steps[2]}</h2>
+        <dl class="facts">
+          <div><dt>{r.membership}</dt><dd><span data-out="plan"></span>, <span data-out="term"></span></dd></div>
+          <div><dt>{r.starts}</dt><dd data-out="start"></dd></div>
+          <div data-bonus hidden><dt>{r.bonus}</dt><dd>{r.bonusValue}</dd></div>
+          <div><dt>{r.name}</dt><dd data-out="name"></dd></div>
+          <div><dt>{r.phone}</dt><dd data-out="phone"></dd></div>
+          <div><dt>{r.email}</dt><dd data-out="email"></dd></div>
+          <div class="sum"><dt>{r.total}</dt><dd data-out="total"></dd></div>
+        </dl>
+        <label class="choice agree">
+          <input type="checkbox" name="agree" aria-describedby="agree-error" data-error={t.errors.agree} />
+          <span>{r.agree1}<a href={url(lang, 'terms')} target="_blank">{r.agreeTerms}</a>{r.agree2}<a href={url(lang, 'privacy')} target="_blank">{r.agreePrivacy}</a>.</span>
+        </label>
+        <p class="error" id="agree-error" role="alert"></p>
+        <button class="btn next">{r.pay}</button>
+        <div class="center"><NoLock lang={lang} /></div>
+        <button class="back" type="button" data-go="2">{r.back}</button>
+      </section>
+    </form>
+    </div>
+  </div>
+</Base>
+<script>import '../scripts/checkout';</script>
+<style>
+  h1 { font-size: clamp(2.75rem, 5.4vw, 5.75rem); }
+  h2 { font-size: clamp(1.7rem, 2.3vw, 2.4rem); margin-bottom: 1.75rem; }
+  h2:focus { outline: none; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); margin-block: 2.5rem 3rem; border-top: 1px solid var(--line); }
+  .steps li { padding-top: 0.9rem; margin-top: -1px; border-top: 1px solid transparent; padding-right: 0.5rem; line-height: 1.3; font-size: 1rem; }
+  .steps li span { display: block; font: 400 1.75rem/1.3 var(--serif); font-variant-numeric: lining-nums; }
+  .steps li[aria-current], .steps li[data-done] { border-color: var(--black); border-top-width: 3px; margin-top: -2px; }
+  .steps li[aria-current] { font-weight: 400; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; align-items: baseline; }
+  .cost { font-weight: 400; }
+  .full { display: block; }
+  .bonus { margin-bottom: 2rem; }
+  .next { width: 100%; margin-top: 2.25rem; }
+  .back { display: block; margin: 0.75rem auto 0; padding: 0.75rem 1.5rem; background: none; border: 0; font-weight: 400; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+  .agree { margin-top: 1.5rem; }
+  .agree input { top: 1.85rem; }
+  .unsure a { display: inline-block; padding: 0.6rem 0.25rem; }
+  .agree a { padding-block: 0.65rem; }
+  .unsure { margin: 1.25rem auto 0; text-align: center; }
+</style>

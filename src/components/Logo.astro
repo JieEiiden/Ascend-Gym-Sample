@@ -1,0 +1,15 @@
+---
+import { Image } from 'astro:assets';
+import mark from '../photos/mark.png';
+import wordmark from '../photos/wordmark.png';
+---
+<span class="logo">
+  <Image src={mark} alt="" width={96} height={96} class="mark" loading="eager" />
+  <Image src={wordmark} alt="Ascend Fitness" width={600} class="word" loading="eager" />
+</span>
+<style>
+  .logo { display: flex; align-items: center; gap: 0.8rem; }
+  .mark { width: 2.75rem; height: 2.75rem; }
+  .word { width: 9.5rem; height: auto; }
+  @media (max-width: 800px) { .mark { width: 2rem; height: 2rem; } .word { width: 7rem; } .logo { gap: 0.6rem; } }
+</style>

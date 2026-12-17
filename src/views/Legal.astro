@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang; page: 'privacy' | 'terms' }
+const { lang, page } = Astro.props;
+const t = dict[lang];
+---
+<Base lang={lang} page={page}>
+  <div class="page-head wrap"><h1>{t.footer[page]}</h1></div>
+  <div class="wrap text">
+    <p class="note">{t.legal.draft}</p>
+    {t.legal[page].map(([h, p]) => <section class="ledger"><h2>{h}</h2><p>{p}</p></section>)}
+    <div class="center"><div class="actions"><a class="btn" href={url(lang, 'register')}>{t.cta.join}</a></div></div>
+  </div>
+</Base>
+<style>
+  .text { padding-bottom: var(--space); }
+  .note { width: fit-content; margin: 0 auto clamp(3rem, 5vw, 5rem); }
+  .ledger { border-color: var(--line); padding-block: clamp(2rem, 3.5vw, 3.5rem); }
+  .ledger h2 { position: static; font-size: clamp(1.75rem, 2.6vw, 2.75rem); }
+</style>

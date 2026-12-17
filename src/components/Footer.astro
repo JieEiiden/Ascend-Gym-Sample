@@ -1,0 +1,40 @@
+---
+import { Image } from 'astro:assets';
+import wordmark from '../photos/wordmark.png';
+import { contact, type Lang, type Page } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const cols: [string, [Page, string][]][] = [
+  [t.footer.join, [['register', t.cta.join], ['membership', t.nav.membership], ['trial', t.nav.trial]]],
+  [t.footer.visit, [['location', t.nav.location], ['branches', t.nav.branches]]],
+  [t.footer.help, [['faq', t.nav.faq], ['privacy', t.footer.privacy], ['terms', t.footer.terms]]],
+];
+---
+<footer class="site-footer dark">
+  <div class="wrap">
+    <div class="grid">
+      <p class="place">{contact.street[lang]}, {contact.area}</p>
+      {cols.map(([title, links]) => (
+        <div>
+          <p class="title">{title}</p>
+          <ul>{links.map(([p, l]) => <li><a href={url(lang, p)}>{l}</a></li>)}</ul>
+        </div>
+      ))}
+    </div>
+    <p class="made-by">{t.footer.sample}</p>
+    <Image src={wordmark} alt="Ascend Fitness" widths={[600, 1100, 1600]} sizes="92vw" class="word" />
+  </div>
+</footer>
+<style>
+  .site-footer { padding-block: clamp(4rem, 8vw, 8rem) clamp(2rem, 4vw, 4rem); }
+  .grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem 2rem; }
+  .place { font: 400 clamp(1.5rem, 2.2vw, 2.25rem)/1.25 var(--serif); letter-spacing: -0.015em; max-width: 11em; }
+  .title { margin-bottom: 1rem; color: var(--gold); font-weight: 400; }
+  li a { display: inline-block; min-width: 2.75rem; padding-block: 0.5rem; text-decoration: underline transparent 1px; transition: text-decoration-color 0.5s; }
+  li a:hover { text-decoration-color: currentColor; }
+  .made-by { max-width: 38em; margin-top: clamp(3.5rem, 6vw, 6rem); padding-top: 1.5rem; border-top: 1px solid rgb(255 255 255 / 0.2); }
+  .word { width: 100%; height: auto; margin-top: clamp(3rem, 6vw, 6rem); }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr 1fr; } .place { grid-column: 1 / -1; } }
+</style>

@@ -1,0 +1,42 @@
+---
+import NoLock from '../components/NoLock.astro';
+import Base from '../layouts/Base.astro';
+import Sample from '../components/Sample.astro';
+import { branches, type Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const b = t.branchesPage;
+const join = `${url(lang, 'register')}?plan=all&term=12`;
+---
+<Base lang={lang} page="branches">
+  <div class="page-head wrap"><h1>{b.title}</h1><p class="lede">{b.text}</p></div>
+  <ul class="wrap list">
+    {branches.map((x, i) => (
+      <li>
+        <h2>{x.name}<Sample lang={lang} when={x.sample} /></h2>
+        <p>{x.area[lang]}{i === 0 && <><br /><a href={url(lang, 'location')}>{b.here}</a></>}</p>
+        <p class="plan">{i === 0 ? b.both : b.allOnly}</p>
+        <a class="go" href={i === 0 ? url(lang, 'register') : join}>{t.cta.join}<span class="sr">, {x.name}</span></a>
+      </li>
+    ))}
+  </ul>
+  <section class="section dark">
+    <div class="wrap center">
+      <h2>{b.want}</h2><p class="lede">{b.wantText}</p>
+      <div class="actions"><a class="btn" href={join}>{t.plans.all.cta}</a><a class="btn-quiet" href={url(lang, 'membership')}>{t.cta.compare}</a></div>
+      <NoLock lang={lang} />
+    </div>
+  </section>
+</Base>
+<style>
+  .list { padding-bottom: var(--space); }
+  .list li { display: grid; grid-template-columns: 2.2fr 1.2fr 1.1fr auto; gap: 0.75rem 2rem; align-items: center; padding-block: clamp(1.25rem, 1.6vw, 1.75rem); border-top: 1px solid var(--line); }
+  .list li:last-child { border-bottom: 1px solid var(--line); }
+  .list h2 { font-size: clamp(2.25rem, 4.2vw, 4.25rem); }
+  .plan, .go { font-weight: 400; }
+  .list p a { display: inline-block; padding-block: 0.5rem; }
+  .go { padding-block: 0.6rem; }
+  @media (max-width: 800px) { .list li { grid-template-columns: minmax(0, 1fr); } }
+</style>

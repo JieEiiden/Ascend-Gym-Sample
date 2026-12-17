@@ -1,0 +1,24 @@
+---
+import Sample from './Sample.astro';
+import { contact, hours, map, type Lang } from '../data/site';
+import { dict } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+---
+<div class="visit">
+  <iframe class="map" src={map.embed} title={t.visit.mapTitle} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <dl class="wrap">
+    <div><dt>{t.visit.address}<Sample lang={lang} when={contact.sample} /></dt><dd>{contact.street[lang]}<br />{contact.area}</dd></div>
+    <div><dt>{t.visit.hours}<Sample lang={lang} when={hours.sample} /></dt>{hours.rows.map((h) => <dd class="row"><span>{t.visit[h.key]}</span><span>{h.time}</span></dd>)}</div>
+    <div><dt>{t.visit.whatsapp}<Sample lang={lang} when={contact.sample} /></dt><dd>{contact.whatsapp ? <a href={`https://wa.me/${contact.whatsapp}`}>+{contact.whatsapp}</a> : contact.phone}</dd></div>
+    <slot />
+  </dl>
+</div>
+<style>
+  .map { display: block; width: 100%; height: min(46rem, 75svh); border: 0; background: var(--cream); filter: grayscale(1) sepia(0.18); }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 3rem clamp(2rem, 5vw, 6rem); margin-top: clamp(3rem, 5vw, 5rem); }
+  dl :global(dt) { font: 400 clamp(1.75rem, 2.4vw, 2.4rem)/1.2 var(--serif); letter-spacing: -0.02em; margin-bottom: 1rem; }
+  .row span:last-child { white-space: nowrap; }
+  .row { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.35rem; font-variant-numeric: tabular-nums; }
+</style>

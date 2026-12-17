@@ -1,0 +1,77 @@
+---
+import NoLock from './NoLock.astro';
+import Sample from './Sample.astro';
+import { plans, rupiah, terms, type Lang, type PlanId } from '../data/site';
+import { dict, fill, url } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const t = dict[lang].plans;
+const ids: PlanId[] = ['regular', 'all'];
+// Opens on the longest term, which has the lowest monthly price. The full amount is always shown below it.
+const first = 12;
+const monthly = (n: number) => rupiah(Math.round(n / 1000) * 1000);
+---
+<div class="plans">
+  <fieldset class="length">
+    <legend class="sr">{t.term}</legend>
+    <div class="terms">
+      {terms.map((n) => <label><input type="radio" name="plan-term" value={n} checked={n === first} />{t.terms[n]}</label>)}
+    </div>
+  </fieldset>
+  <div class="pair">
+    {ids.map((id) => (
+      <article class="plan">
+        <h3>{t[id].name}</h3>
+        <p class="line">{t[id].line}</p>
+        {terms.map((n) => (
+          <div class="price" data-term={n} hidden={n !== first}>
+            <p class="sum">{monthly(plans[id].price[n] / n)} <span>{t.month}</span></p>
+            <p class="per">{fill(t.paid, { price: rupiah(plans[id].price[n]), term: t.terms[n] })}<Sample lang={lang} when={plans[id].sample} /></p>
+          </div>
+        ))}
+        <ul>{t[id].items.map((i) => <li>{i}</li>)}</ul>
+        <a class="btn" data-plan-link href={`${url(lang, 'register')}?plan=${id}&term=${first}`}>{t[id].cta}</a>
+      </article>
+    ))}
+  </div>
+  <div class="center"><NoLock lang={lang} /></div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.plans').forEach((root) => {
+    const apply = (term: string) => {
+      root.querySelectorAll<HTMLElement>('[data-term]').forEach((p) => { p.hidden = p.dataset.term !== term; });
+      root.querySelectorAll<HTMLAnchorElement>('[data-plan-link]').forEach((a) => {
+        const u = new URL(a.href);
+        u.searchParams.set('term', term);
+        a.href = u.pathname + u.search;
+      });
+    };
+    root.addEventListener('change', (e) => apply((e.target as HTMLInputElement).value));
+    // Browsers can restore the last choice on reload or back.
+    const picked = root.querySelector<HTMLInputElement>('input:checked');
+    if (picked) apply(picked.value);
+  });
+</script>
+
+<style>
+  .length { width: min(34rem, 100%); margin: 0 auto clamp(3rem, 5vw, 5rem); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; }
+  .plan { display: flex; flex-direction: column; align-items: center; padding-inline: clamp(0rem, 5vw, 6rem); text-align: center; }
+  .plan + .plan { border-left: 1px solid var(--line); }
+  h3 { font-size: clamp(2.5rem, 4.6vw, 4.75rem); }
+  .line { margin-top: 1rem; }
+  .price { margin-top: clamp(2rem, 3.5vw, 3.5rem); }
+  .sum { font: 400 clamp(2.4rem, 4vw, 4.25rem)/1.1 var(--serif); letter-spacing: -0.03em; font-variant-numeric: lining-nums; white-space: nowrap; }
+  .sum span { display: block; margin-top: 0.4rem; font: 400 1.15rem/1.3 var(--sans); letter-spacing: 0; }
+  .per { margin-top: 0.75rem; font-weight: 400; text-wrap: balance; }
+  ul { width: 100%; margin-block: clamp(2rem, 3.5vw, 3.5rem); }
+  li { padding-block: 1.1rem; border-top: 1px solid var(--line); }
+  li:last-child { border-bottom: 1px solid var(--line); }
+  .btn { margin-top: auto; width: 100%; }
+  /* Keeps both prices level when one description runs to two lines. */
+  @media (min-width: 801px) and (max-width: 1180px) { .line { min-height: 3.3em; } }
+  @media (max-width: 800px) {
+    .pair { grid-template-columns: minmax(0, 1fr); gap: 5rem; }
+    .plan + .plan { border-left: 0; }
+  }
+</style>

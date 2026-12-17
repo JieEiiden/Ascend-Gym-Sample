@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import Close from '../components/Close.astro';
+import Sample from '../components/Sample.astro';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const f = t.faqPage;
+---
+<Base lang={lang} page="faq">
+  <div class="page-head wrap"><h1>{f.title}</h1><p class="lede">{f.text}</p></div>
+  <div class="wrap groups">
+    {f.groups.map((g) => (
+      <section class="ledger">
+        <h2>{g.title}</h2>
+        <div>
+        {g.items.map(([q, a, sample]) => <details><summary>{q}</summary><p>{a}<Sample lang={lang} when={sample} /></p></details>)}
+        <a class="btn-quiet join" href={url(lang, 'register')}>{t.cta.join}</a>
+        </div>
+      </section>
+    ))}
+  </div>
+  <Close lang={lang} />
+</Base>
+<style>
+  .groups { padding-bottom: clamp(3rem, 6vw, 6rem); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { display: flex; justify-content: space-between; gap: 2rem; padding-block: 1.6rem; cursor: pointer; font-size: clamp(1.2rem, 1.6vw, 1.5rem); line-height: 1.35; list-style: none; }
+  details:first-child summary { padding-top: 0.5rem; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; flex: none; width: 0.65rem; height: 0.65rem; margin-top: 0.4rem; border: solid var(--black); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 0.6s var(--slow); }
+  details[open] summary::after { transform: rotate(225deg) translate(-25%, -25%); }
+  details p { padding-bottom: 2rem; }
+  .join { margin-top: 1rem; }
+</style>

@@ -1,0 +1,7 @@
+---
+import { SHOW_SAMPLE_TAGS, type Lang } from '../data/site';
+import { dict } from '../i18n';
+interface Props { lang: Lang; when?: boolean }
+const { lang, when = true } = Astro.props;
+---
+{SHOW_SAMPLE_TAGS && when && <span class="sample">{dict[lang].sample}</span>}

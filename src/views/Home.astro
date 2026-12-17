@@ -1,0 +1,73 @@
+---
+import NoLock from '../components/NoLock.astro';
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import Climb from '../components/Climb.astro';
+import Plans from '../components/Plans.astro';
+import Trial from '../components/Trial.astro';
+import Visit from '../components/Visit.astro';
+import Close from '../components/Close.astro';
+import { map, type Lang } from '../data/site';
+import { dict, url } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+---
+<Base lang={lang} page="home" over>
+  <section class="hero bleed">
+    <Photo name="hero" alt={t.hero.alt} sizes="100vw" eager position="42% 0%" />
+    <div class="over">
+      <h1 style={`--n:${t.hero.title.length}`}>{t.hero.title}</h1>
+      <div class="foot">
+        <p class="lede">{t.hero.text}</p>
+        <div class="actions">
+          <a class="btn-trial" href={url(lang, 'trial')}>{t.cta.trial}</a>
+          <a class="btn-quiet" href={url(lang, 'register')}>{t.cta.join}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <Climb lang={lang} />
+  <section class="section cream">
+    <div class="wrap">
+      <div class="center head"><h2>{t.plans.title}</h2><p class="lede">{t.plans.text}</p></div>
+      <Plans lang={lang} />
+    </div>
+  </section>
+  <Trial lang={lang} />
+  <section class="visit-home">
+    <div class="wrap center head"><h2>{t.visit.title}</h2>
+      <div class="actions">
+        <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+        <a class="btn-quiet" href={map.directions}>{t.cta.directions}</a>
+      </div>
+      <NoLock lang={lang} />
+    </div>
+    <Visit lang={lang} />
+  </section>
+  <Close lang={lang} />
+</Base>
+<style>
+  .over { width: 100%; }
+  /* The headline is sized to run the full width of the page, whatever its length. */
+  h1 { font-size: min(9.5rem, (100vw - 2 * var(--gutter)) / (var(--n) * 0.457)); line-height: 1.05; white-space: nowrap; }
+  .foot { display: flex; justify-content: space-between; align-items: end; gap: 2rem 4rem; margin-top: clamp(1.25rem, 2vw, 2rem); }
+  .foot .lede, .foot .actions { margin-top: 0; }
+  .foot .lede { max-width: 27em; }
+  .foot .actions { flex: none; }
+  .head { margin-bottom: clamp(3rem, 6vw, 6rem); }
+  .visit-home { padding-bottom: var(--space); }
+  @media (max-width: 800px) {
+    h1 { font-size: clamp(3rem, 14.5vw, 6rem); line-height: 1; white-space: normal; text-wrap: wrap; }
+    .foot { display: block; }
+    .foot .actions { margin-top: 1.75rem; }
+    .over { padding-bottom: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero :global(img) { animation: settle 3.2s var(--slow) both, breathe 26s 3.2s ease-in-out infinite alternate; transform-origin: 42% 30%; }
+    @keyframes settle { from { transform: scale(1.12); } to { transform: none; } }
+    @keyframes breathe { to { transform: scale(1.06); } }
+    h1 { animation: rise 1.6s 0.2s var(--slow) both; }
+    @keyframes rise { from { clip-path: inset(0 0 100% 0); transform: translateY(0.5em); } to { clip-path: inset(-10% 0 -20% 0); transform: none; } }
+  }
+</style>

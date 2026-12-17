@@ -1,0 +1,363 @@
+---
+// The gym as an isometric line drawing. Each room is a link to its scene further down the page.
+// Ground units: x runs down to the right, y runs down to the left, z is up. The front door is on the y side,
+// so the half court (negative y) really sits at the back and the pool lies beside the building.
+import NoLock from './NoLock.astro';
+import type { Lang } from '../data/site';
+import { dict, url } from '../i18n';
+const { lang } = Astro.props as { lang: Lang };
+const t = dict[lang];
+const s = t.climb.stops;
+const r = t.climb.rooms;
+
+type P3 = [number, number, number];
+const U = 20; // drawing units per ground unit
+const W = 15, D = 7.5, H = 2.1, RISE = 10.1; // footprint, wall height, floor to floor
+const pt = ([x, y, z]: P3) => `${((x - y) * 0.866 * U).toFixed(1)} ${(((x + y) / 2 - z) * U).toFixed(1)}`;
+const line = (...p: P3[]) => 'M' + p.map(pt).join('L');
+const face = (...p: P3[]) => line(...p) + 'Z';
+const flat = (x0: number, y0: number, x1: number, y1: number, z = 0) => face([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]);
+/** The three sides of a box that the viewer can see. */
+const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
+  flat(x0, y0, x1, y1, z1) + face([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]) + face([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
+const ring = (f: (c: number, s: number) => P3, from = 0, to = 1, n = 28) =>
+  line(...Array.from({ length: n + 1 }, (_, i) => { const a = (from + (to - from) * (i / n)) * Math.PI * 2; return f(Math.cos(a), Math.sin(a)); }));
+const disc = (x: number, y: number, z: number, q: number) => ring((c, k) => [x + c * q, y + k * q, z]);
+const wheel = (x: number, y: number, z: number, q: number) => ring((c, k) => [x, y + c * q, z + k * q]);
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/** Floor of a room plus whichever back walls it touches. */
+const storey = (mid: number) => ({
+  left: {
+    fill: face([0, D, 0], [mid, D, 0], [mid, 0, 0], [mid, 0, H], [0, 0, H], [0, D, H]),
+    shell: flat(0, 0, mid, D) + face([0, 0, 0], [mid, 0, 0], [mid, 0, H], [0, 0, H]) + face([0, 0, 0], [0, D, 0], [0, D, H], [0, 0, H]) + line([0, D, 0], [0, D, -0.3], [mid, D, -0.3], [mid, D, 0]),
+  },
+  right: {
+    fill: face([mid, D, 0], [W, D, 0], [W, 0, 0], [W, 0, H], [mid, 0, H], [mid, 0, 0]),
+    shell: flat(mid, 0, W, D) + face([mid, 0, 0], [W, 0, 0], [W, 0, H], [mid, 0, H]) + line([mid, D, -0.3], [W, D, -0.3], [W, 0, -0.3], [W, 0, 0]) + line([W, D, 0], [W, D, -0.3]) + line([mid, 0, H], [mid, 3.6, H], [mid, 3.6, 0]),
+  },
+});
+
+const treadmill = (x: number, y: number) => box(x, y, 0, x + 2.6, y + 0.95, 0.22) + line([x + 0.3, y, 0.22], [x, y, 1.35], [x, y + 0.95, 1.35], [x + 0.3, y + 0.95, 0.22]) + line([x, y, 1], [x + 1.1, y, 0.95]) + line([x, y + 0.95, 1], [x + 1.1, y + 0.95, 0.95]);
+const bag = (x: number, y: number) => line([x, y, 2.5], [x, y, 1.75]) + disc(x, y, 1.75, 0.28) + ring((c, k) => [x + c * 0.28, y + k * 0.28, 0.6]) + line([x + 0.2, y - 0.2, 1.75], [x + 0.2, y - 0.2, 0.6]) + line([x - 0.2, y + 0.2, 1.75], [x - 0.2, y + 0.2, 0.6]);
+const lounger = (x: number, y: number) => box(x, y, 0.15, x + 0.75, y + 0.45, 0.25) + line([x + 0.75, y, 0.25], [x + 1.15, y, 0.6], [x + 1.15, y + 0.45, 0.6], [x + 0.75, y + 0.45, 0.25]);
+const umbrella = (x: number, y: number) => line([x, y, 0], [x, y, 1.9]) + ring((c, k) => [x + c * 0.95, y + k * 0.95, 1.45], 0, 1, 8) + range(8).map((i) => { const a = (i / 8) * Math.PI * 2; return line([x, y, 1.9], [x + Math.cos(a) * 0.95, y + Math.sin(a) * 0.95, 1.45]); }).join('');
+
+/* Weight machines. Each has solid parts (drawn opaque) and fine lines on top. */
+type Machine = { solid: string; detail: string };
+/** A stack of weight plates. */
+const stack = (x: number, y: number, h = 1.2): Machine => ({
+  solid: box(x, y, 0, x + 0.6, y + 0.35, h),
+  detail: range(4).map((i) => line([x, y + 0.35, (h * (i + 1)) / 5], [x + 0.6, y + 0.35, (h * (i + 1)) / 5])).join(''),
+});
+const latPulldown = (x: number, y: number): Machine => {
+  const s = stack(x, y), m = x + 0.3;
+  return {
+    solid: s.solid + box(x, y + 1.35, 0.45, x + 0.6, y + 1.95, 0.57),
+    detail: s.detail + line([m, y + 0.35, 0], [m, y + 0.35, 2.5], [m, y + 1.6, 2.5], [m, y + 1.6, 1.85]) + line([x - 0.55, y + 1.6, 1.62], [x - 0.3, y + 1.6, 1.85], [x + 0.9, y + 1.6, 1.85], [x + 1.15, y + 1.6, 1.62]) + line([m, y + 1.65, 0], [m, y + 1.65, 0.45]) + line([x, y + 1.3, 0.85], [x + 0.6, y + 1.3, 0.85]) + line([m, y + 1.3, 0], [m, y + 1.3, 0.85]),
+  };
+};
+const seatedRow = (x: number, y: number): Machine => {
+  const s = stack(x, y), m = x + 0.3;
+  return {
+    solid: s.solid + box(x + 0.05, y + 1.5, 0.35, x + 0.55, y + 2.9, 0.48),
+    detail: s.detail + face([x - 0.05, y + 0.95, 0.1], [x + 0.65, y + 0.95, 0.1], [x + 0.65, y + 0.8, 0.55], [x - 0.05, y + 0.8, 0.55]) + line([m, y + 0.35, 0.75], [m, y + 1.55, 0.85]) + line([x, y + 1.55, 0.85], [x + 0.6, y + 1.55, 0.85]) + line([m, y + 0.35, 0.12], [m, y + 2.7, 0.12], [m, y + 2.7, 0.35]),
+  };
+};
+const cableMachine = (x: number, y: number, w: number): Machine => ({
+  solid: box(x, y, 0, x + 0.45, y + 0.45, 2.3) + box(x + w, y, 0, x + w + 0.45, y + 0.45, 2.3),
+  detail: line([x + 0.45, y, 2.3], [x + w, y, 2.3]) + line([x + 0.45, y + 0.45, 2.3], [x + w, y + 0.45, 2.3])
+    + line([x + 0.45, y + 0.45, 2], [x + 1.3, y + 0.7, 1.15]) + line([x + w, y + 0.45, 2], [x + w - 0.85, y + 0.7, 1.15]) + disc(x + 1.3, y + 0.7, 1.06, 0.13) + disc(x + w - 0.85, y + 0.7, 1.06, 0.13)
+    + range(3).map((i) => line([x, y + 0.45, 0.3 * (i + 1)], [x + 0.45, y + 0.45, 0.3 * (i + 1)]) + line([x + w, y + 0.45, 0.3 * (i + 1)], [x + w + 0.45, y + 0.45, 0.3 * (i + 1)])).join(''),
+});
+/** Seat with a back pad; the arms push forward (chest) or overhead (shoulders). */
+const press = (x: number, y: number, overhead: boolean): Machine => {
+  const s = stack(x, y, overhead ? 1.5 : 1.2);
+  const arm = (a: number, dir: number) => overhead
+    ? line([a, y + 0.35, 1.1], [a, y + 1.15, 2.05], [a + dir * 0.35, y + 1.15, 2.05])
+    : line([a, y + 0.35, 1.55], [a, y + 1.05, 1.5], [a, y + 1.7, 1.05], [a + dir * 0.35, y + 1.7, 1.05]);
+  return {
+    solid: s.solid + box(x, y + 0.95, 0.42, x + 0.6, y + 1.55, 0.55) + face([x, y + 0.95, 0.55], [x + 0.6, y + 0.95, 0.55], [x + 0.6, y + 0.7, 1.5], [x, y + 0.7, 1.5]),
+    detail: arm(x - 0.35, 1) + arm(x + 0.95, -1) + line([x - 0.35, y + 0.35, overhead ? 1.1 : 1.55], [x + 0.95, y + 0.35, overhead ? 1.1 : 1.55]) + line([x + 0.3, y + 1.35, 0], [x + 0.3, y + 1.35, 0.42]),
+  };
+};
+const legPress = (x: number, y: number): Machine => ({
+  solid: face([x, y, 0.35], [x + 0.6, y, 0.35], [x + 0.6, y + 0.75, 0.35], [x, y + 0.75, 0.35]) + face([x, y, 0.35], [x, y + 0.75, 0.35], [x - 0.5, y + 0.75, 1.05], [x - 0.5, y, 1.05]) + face([x + 1.5, y - 0.05, 0.75], [x + 1.5, y + 0.8, 0.75], [x + 1.2, y + 0.8, 1.5], [x + 1.2, y - 0.05, 1.5]),
+  detail: [y, y + 0.75].map((k) => line([x + 0.4, k, 0.1], [x + 2.4, k, 1.5], [x + 2.4, k, 0], [x - 0.4, k, 0])).join('') + line([x + 2.4, y, 1.5], [x + 2.4, y + 0.75, 1.5]) + [y - 0.25, y + 1].map((k) => ring((c, q) => [x + 1.75 + c * 0.42, k, 1 + q * 0.42])).join(''),
+});
+const benchPress = (x: number, y: number): Machine => ({
+  solid: box(x - 0.4, y + 1.2, 0.3, x + 1.8, y + 1.75, 0.5),
+  detail: line([x, y + 0.8, 0], [x, y + 0.8, 1.2]) + line([x, y + 2.15, 0], [x, y + 2.15, 1.2]) + line([x, y, 1.2], [x, y + 2.95, 1.2]) + line([x - 0.2, y + 1.3, 0], [x - 0.2, y + 1.3, 0.3]) + line([x + 1.6, y + 1.7, 0], [x + 1.6, y + 1.7, 0.3]) + [0.2, 0.35, 2.6, 2.75].map((k) => ring((c, q) => [x + c * 0.45, y + k, 1.2 + q * 0.45])).join(''),
+});
+/** Draws a machine at (x, y), enlarged by k. Scaling the finished lines works because the projection is linear. */
+const place = (make: (x: number, y: number) => Machine, x: number, y: number, k: number): Machine => {
+  const [ox, oy] = pt([x, y, 0]).split(' ').map(Number);
+  const grow = (d: string) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${(ox + (a - ox) * k).toFixed(1)} ${(oy + (b - oy) * k).toFixed(1)}`);
+  const m = make(x, y);
+  return { solid: grow(m.solid), detail: grow(m.detail) };
+};
+// Back row first, so nearer machines cover the ones behind them.
+const machines = [
+  place((x, y) => cableMachine(x, y, 2.7), 0.6, 0.5, 1.2), place(latPulldown, 5.5, 0.4, 1.3), place(seatedRow, 7.7, 0.4, 1.25), place(latPulldown, 9.6, 0.4, 1.3),
+  place((x, y) => press(x, y, false), 1.3, 3, 1.3), place((x, y) => press(x, y, true), 3.9, 3, 1.3), place(legPress, 2.2, 6, 1.15), place(benchPress, 7.7, 4.4, 1),
+];
+
+type Room = { id: keyof typeof r; to: string; fill: string; shell: string; solid?: string; detail: string; layers?: Machine[] };
+const BACK = 3.7; // the front desk room starts here; lockers and sauna are behind it
+const MID = 9; // wall between the lockers and the sauna
+const ground: Room[] = [
+  {
+    id: 'lockers', to: 'stop-ground',
+    fill: face([0, BACK, 0], [MID, BACK, 0], [MID, 0, 0], [MID, 0, H], [0, 0, H], [0, BACK, H]),
+    shell: flat(0, 0, MID, BACK) + face([0, 0, 0], [MID, 0, 0], [MID, 0, H], [0, 0, H]) + face([0, 0, 0], [0, BACK, 0], [0, BACK, H], [0, 0, H]),
+    // Lockers along the walls and between the two changing rooms.
+    solid: box(0.6, 0, 0, 8.4, 0.6, 1.6) + box(0, 0.6, 0, 0.6, 3.1, 1.6) + box(4.2, 0.6, 0, 4.8, 3, 1.6) + box(1.6, 1.8, 0, 3.4, 2.2, 0.4) + box(5.9, 1.8, 0, 7.7, 2.2, 0.4),
+    detail: range(10).map((i) => line([0.6 + 0.71 * (i + 1), 0.6, 0], [0.6 + 0.71 * (i + 1), 0.6, 1.6])).join('') + range(3).map((i) => line([0.6, 0.6 + 0.63 * (i + 1), 0], [0.6, 0.6 + 0.63 * (i + 1), 1.6]) + line([4.8, 0.6 + 0.6 * (i + 1), 0], [4.8, 0.6 + 0.6 * (i + 1), 1.6])).join(''),
+  },
+  {
+    id: 'sauna', to: 'room-sauna',
+    fill: face([MID, BACK, 0], [W, BACK, 0], [W, 0, 0], [W, 0, H], [MID, 0, H], [MID, 0, 0]),
+    shell: flat(MID, 0, W, BACK) + face([MID, 0, 0], [W, 0, 0], [W, 0, H], [MID, 0, H]) + line([MID, 0, H], [MID, BACK, H], [MID, BACK, 0]) + line([W, BACK, 0], [W, BACK, -0.3], [W, 0, -0.3], [W, 0, 0]),
+    // Two timber tiers and the stove.
+    solid: box(10.6, 0, 0, W, 0.85, 1.1) + box(10.6, 0.85, 0, W, 1.7, 0.55) + box(9.5, 2, 0, 10.4, 2.9, 0.8),
+    detail: range(3).map((i) => line([10.6, 0.21 * (i + 1), 1.1], [W, 0.21 * (i + 1), 1.1]) + line([10.6, 0.85 + 0.21 * (i + 1), 0.55], [W, 0.85 + 0.21 * (i + 1), 0.55])).join('') + disc(9.78, 2.28, 0.88, 0.15) + disc(10.15, 2.3, 0.88, 0.14) + disc(9.85, 2.64, 0.88, 0.16) + disc(10.18, 2.64, 0.88, 0.12),
+  },
+  {
+    id: 'desk', to: 'stop-desk',
+    fill: face([0, D, 0], [W, D, 0], [W, BACK, 0], [0, BACK, 0], [0, BACK, H], [0, D, H]),
+    shell: flat(0, BACK, W, D) + face([0, BACK, 0], [0, D, 0], [0, D, H], [0, BACK, H]) + line([0, D, 0], [0, D, -0.3], [W, D, -0.3], [W, BACK, -0.3]) + line([W, D, 0], [W, D, -0.3]),
+    // The desk faces the entrance, with two screens, a sofa and a low table.
+    solid: box(5.4, 4.55, 0, 9.2, 5.15, 1) + box(12, 4.1, 0, 14.4, 4.4, 0.95) + box(12, 4.4, 0, 14.4, 5.05, 0.42) + box(1.2, 4.4, 0, 1.5, 6.4, 0.95) + box(1.5, 4.4, 0, 2.15, 6.4, 0.42),
+    detail: flat(5.25, 4.5, 9.35, 5.3, 1.06) + [6.6, 7.9].map((x) => face([x, 4.7, 1.12], [x + 0.6, 4.7, 1.12], [x + 0.6, 4.7, 1.55], [x, 4.7, 1.55])).join('') + line([7.05, 5.15, 0.15], [7.3, 5.15, 0.85], [7.55, 5.15, 0.15]) + line([7.13, 5.15, 0.4], [7.47, 5.15, 0.4])
+      + disc(13.2, 5.9, 0.4, 0.42) + line([13.2, 5.9, 0], [13.2, 5.9, 0.4]) + line([13.2, 4.4, 0.42], [13.2, 5.05, 0.42]) + flat(6.2, 6.2, 8.4, 7.2)
+      // Steps up to the entrance.
+      + range(3).map((i) => line([5.7, D + 0.35 * (i + 1), -0.3], [8.9, D + 0.35 * (i + 1), -0.3])).join(''),
+  },
+];
+// On the right as you walk in.
+const [px, py] = [16.4, 2.6];
+const pool: Room = {
+  id: 'pool', to: 'stop-pool', fill: flat(px, py, px + 6, py + 6), shell: flat(px, py, px + 6, py + 6) + line([px, py + 6, 0], [px, py + 6, -0.3], [px + 6, py + 6, -0.3], [px + 6, py, -0.3], [px + 6, py, 0]) + line([px + 6, py + 6, 0], [px + 6, py + 6, -0.3]),
+  solid: flat(px + 0.7, py + 2.2, px + 5.3, py + 5.3) + lounger(px + 0.8, py + 1) + lounger(px + 2.5, py + 1) + lounger(px + 4.2, py + 1),
+  detail: flat(px + 0.85, py + 2.35, px + 5.15, py + 5.15, -0.05)
+    + range(3).map((i) => line(...range(13).map((k): P3 => [px + 1.3 + k * 0.28, py + 3 + i * 0.75 + Math.sin(k * 1.3 + i) * 0.07, -0.05]))).join('')
+    + [3.2, 3.8].map((y) => ring((c, k) => [px + 5.25 + c * 0.4, py + y, k * 0.75], 0, 0.5)).join('')
+    + umbrella(px + 2.2, py + 0.6) + umbrella(px + 4.2, py + 0.6),
+};
+const cx = 7; // left edge of the court
+const court: Room = {
+  id: 'court', to: 'stop-court',
+  fill: face([cx, -1, 0], [cx + 8, -1, 0], [cx + 8, -8, 0], [cx + 8, -8, H], [cx, -8, H], [cx, -1, H]),
+  shell: flat(cx, -8, cx + 8, -1) + face([cx, -8, 0], [cx + 8, -8, 0], [cx + 8, -8, H], [cx, -8, H]) + face([cx, -8, 0], [cx, -1, 0], [cx, -1, H], [cx, -8, H]) + line([cx, -1, 0], [cx, -1, -0.3], [cx + 8, -1, -0.3], [cx + 8, -8, -0.3], [cx + 8, -8, 0]) + line([cx + 8, -1, 0], [cx + 8, -1, -0.3]),
+  // Key, free throw circle, three-point arc, backboard and hoop.
+  detail: flat(cx + 2.9, -8, cx + 5.1, -4.6) + ring((c, k) => [cx + 4 + c * 1.1, -4.6 + k * 1.1, 0], 0, 0.5) + line([cx + 0.8, -8, 0], [cx + 0.8, -6.8, 0]) + line([cx + 7.2, -8, 0], [cx + 7.2, -6.8, 0]) + ring((c, k) => [cx + 4 + c * 3.2, -6.8 + k * 3.9, 0], 0, 0.5)
+    + face([cx + 3.1, -7.6, 1.6], [cx + 4.9, -7.6, 1.6], [cx + 4.9, -7.6, 2.8], [cx + 3.1, -7.6, 2.8]) + face([cx + 3.65, -7.6, 1.8], [cx + 4.35, -7.6, 1.8], [cx + 4.35, -7.6, 2.3], [cx + 3.65, -7.6, 2.3]) + disc(cx + 4, -7.2, 1.75, 0.33) + line([cx + 4, -8, 2.1], [cx + 4, -7.6, 2.1]),
+};
+const two = storey(8.4);
+const rows = [0.7, 2.4, 4.1, 5.8];
+const second: Room[] = [
+  {
+    id: 'cardio', to: 'stop-second', ...two.left, solid: rows.map((y) => treadmill(1.2, y) + treadmill(4.9, y)).join(''),
+    // Tall windows in front of the treadmills.
+    detail: range(6).map((i) => line([0, 1.07 * (i + 1), 0.2], [0, 1.07 * (i + 1), H - 0.2])).join('') + face([0, 0.25, 0.2], [0, D - 0.25, 0.2], [0, D - 0.25, H - 0.2], [0, 0.25, H - 0.2]) + rows.map((y) => [1.65, 5.35].map((x) => flat(x, y + 0.14, x + 2, y + 0.81, 0.22)).join('')).join(''),
+  },
+  {
+    id: 'studio', to: 'room-studio', ...two.right, solid: [9.5, 11.2, 12.9].map((x) => flat(x, 4.1, x + 0.95, 6.5)).join(''),
+    // Mirror wall, heavy bags, mats.
+    detail: face([9.2, 0, 0.2], [14.6, 0, 0.2], [14.6, 0, 1.9], [9.2, 0, 1.9]) + line([11, 0, 0.2], [11, 0, 1.9]) + line([12.8, 0, 0.2], [12.8, 0, 1.9]) + line([9.6, 1.7, 2.5], [14.2, 1.7, 2.5]) + bag(10.2, 1.7) + bag(11.9, 1.7) + bag(13.6, 1.7),
+  },
+];
+const three = storey(11);
+const third: Room[] = [
+  { id: 'weights', to: 'stop-third', ...three.left, detail: '', layers: machines },
+  {
+    id: 'dumbbells', to: 'room-dumbbells', ...three.right,
+    solid: box(11.5, 0.2, 0, 14.8, 1.1, 0.55) + box(11.5, 0.2, 0.85, 14.8, 0.8, 1) + box(12.6, 3.2, 0.3, 14.4, 3.75, 0.48) + box(12.6, 5.3, 0.3, 14.4, 5.85, 0.48),
+    detail: [[0.95, 0.74], [0.65, 1.2]].map(([y, z]) => range(5).map((i) => wheel(11.85 + i * 0.65, y, z, 0.19) + line([11.85 + i * 0.65, y, z], [11.85 + i * 0.65, y - 0.4, z])).join('')).join('')
+      + [3.2, 5.3].map((y) => line([12.8, y + 0.3, 0], [12.8, y + 0.3, 0.3]) + line([14.2, y + 0.3, 0], [14.2, y + 0.3, 0.3]) + line([12.6, y, 0.48], [12, y, 1.15], [12, y + 0.55, 1.15], [12.6, y + 0.55, 0.48])).join(''),
+  },
+];
+const storeys = [
+  { n: 'G', level: 0, rooms: [court, ...ground, pool] },
+  { n: '2', level: 1, rooms: second },
+  { n: '3', level: 2, rooms: third },
+];
+const top = 2 * RISE + H + 0.3;
+// The lift runs in its own tower beside the entrance, clear of the rooms.
+const [sx, sy, ex, ey] = [0, D, 1.3, D + 1.2];
+const shaft = [[sx, sy], [ex, sy], [ex, ey], [sx, ey]].map(([x, y]) => line([x, y, 0], [x, y, top])).join('') + flat(sx, sy, ex, ey, top) + flat(sx, sy, ex, ey);
+const ties = [[W, D], [W, 0]].map(([x, y]) => line([x, y, 0], [x, y, 2 * RISE])).join('');
+// Labels sit in the two empty corners of the drawing.
+const tag = (level: number) => level ? { x: 13.6 * U, y: (4.2 - RISE * level) * U, anchor: 'start' } : { x: -7.4 * U, y: 13.2 * U, anchor: 'start' };
+
+const index: [string, Room[]][] = [
+  [s.third.level, third], [s.second.level, second], [s.ground.level, [ground[2], ground[0], ground[1]]], [s.pool.level, [pool]], [s.court.level, [court]],
+];
+---
+<div class="building-map dark" id="building" style={`--rise:${RISE * U}px`}>
+  <div class="wrap grid">
+    <div class="say">
+      <h2>{t.climb.title}</h2>
+      <p class="lede">{t.climb.text}</p>
+    </div>
+    <svg viewBox="-180 -460 586 784" aria-hidden="true">
+      <path class="tie" d={ties} />
+      {storeys.map(({ n, level, rooms }) => (
+        <g class="storey" data-storey={level} style={`--level:${level}`}>
+          {rooms.map((m) => (
+            <a class="room" href={`#${m.to}`} data-room={m.id} data-level={level} tabindex="-1">
+              <path class="back" d={m.fill} />
+              <path class="fill" d={m.fill} />
+              <path class="shell" d={m.shell} />
+              {m.solid && <path class="solid" d={m.solid} />}
+              {m.detail && <path class="detail" d={m.detail} />}
+              {m.layers?.map((l) => <><path class="solid" d={l.solid} /><path class="detail" d={l.detail} /></>)}
+            </a>
+          ))}
+          <text class="n" x={-7.9 * U} y={4.2 * U}>{n}</text>
+        </g>
+      ))}
+      <path class="shaft" d={shaft} />
+      <g class="cab"><path d={box(sx + 0.1, sy + 0.1, 0, ex - 0.1, ey - 0.1, 1.7)} /></g>
+      {storeys.flatMap(({ level, rooms }) => rooms.map((m) => {
+        const g = tag(level);
+        return <text class="tag" data-room={m.id} x={g.x} y={g.y} text-anchor={g.anchor}>{r[m.id]}</text>;
+      }))}
+    </svg>
+    <div class="index">
+      <nav aria-label={t.climb.drawing}>
+        <dl>
+          {index.map(([level, rooms]) => (
+            <div><dt>{level}</dt><dd>{rooms.map((m) => <a href={`#${m.to}`} data-room={m.id} data-level={level === s.third.level ? 2 : level === s.second.level ? 1 : 0}>{r[m.id]}</a>)}</dd></div>
+          ))}
+        </dl>
+      </nav>
+      <a class="btn" href={url(lang, 'register')}>{t.cta.join}</a>
+      <NoLock lang={lang} />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { travel } from '../scripts/travel';
+
+  const root = document.querySelector<HTMLElement>('.building-map')!;
+  const parts = [...root.querySelectorAll<HTMLElement | SVGElement>('[data-room]')];
+  const cab = root.querySelector<SVGElement>('.cab')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let tour: number[] = [];
+  let leaving = false;
+
+  const light = (room: string | null) => {
+    let level: string | undefined;
+    for (const p of parts) {
+      const on = p.dataset.room === room;
+      p.classList.toggle('on', on);
+      if (on) level = p.dataset.level ?? level;
+    }
+    root.querySelectorAll<SVGElement>('[data-storey]').forEach((g) => g.classList.toggle('near', g.dataset.storey === level));
+    if (level) cab.style.setProperty('--cab', level);
+  };
+  const endTour = () => { tour.forEach(clearTimeout); tour = []; };
+  const roomOf = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-room]');
+
+  root.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch' || leaving) return;
+    const p = roomOf(e);
+    if (p) { endTour(); light(p.dataset.room!); }
+    else if (!tour.length) light(null);
+  });
+  root.addEventListener('pointerleave', () => { if (!leaving && !tour.length) light(null); });
+  root.addEventListener('focusin', (e) => { const p = roomOf(e); if (p) { endTour(); light(p.dataset.room!); } });
+  // A finger gets the light at once; the page waits for a real tap before moving.
+  root.addEventListener('pointerdown', (e) => { const p = roomOf(e); if (p) { endTour(); light(p.dataset.room!); } });
+
+  // The finger was only scrolling past.
+  root.addEventListener('pointercancel', () => { if (!leaving) light(null); });
+
+  root.addEventListener('click', (e) => {
+    const p = roomOf(e);
+    if (!p || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (leaving) return;
+    leaving = true;
+    light(p.dataset.room!);
+    // Let the room finish lighting up before the page sets off.
+    setTimeout(() => travel(p.getAttribute('href')!.slice(1)).finally(() => { leaving = false; }), still.matches ? 0 : 520);
+  });
+
+  // Sent by the lift when a visitor comes back from a room.
+  root.addEventListener('light', (e) => { endTour(); light((e as CustomEvent<string>).detail); });
+
+  // First sight: the floors rise into place, then the lift calls at each one.
+  const seen = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    seen.disconnect();
+    root.classList.add('up');
+    if (still.matches) return;
+    tour = ['desk', 'cardio', 'weights', null].map((room, i) => window.setTimeout(() => {
+      light(room);
+      if (!room) tour = [];
+    }, 1700 + i * 1300));
+  }, { threshold: 0.35 });
+  seen.observe(root.querySelector('svg')!);
+</script>
+
+<style>
+  .building-map { --cab: 0; --stone: rgb(232 228 220 / 0.35); --stone-near: rgb(232 228 220 / 0.62); --warm: #fbf6ea; --bronze: #b8893a; padding-block: clamp(3rem, 4vw, 5rem); }
+  .grid { display: grid; grid-template: 'say map' auto 'index map' 1fr / 5fr 7fr; column-gap: clamp(2rem, 5vw, 6rem); align-items: end; }
+  .say { grid-area: say; }
+  .say h2 { font-size: clamp(2.6rem, 5vw, 5.5rem); }
+  .index { grid-area: index; margin-top: clamp(2rem, 4vw, 4rem); }
+  svg { grid-area: map; display: block; width: 100%; height: min(84svh, 58rem); overflow: visible; }
+
+  path { fill: none; stroke: var(--stone); stroke-width: 1px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .back, .solid { fill: var(--wood); }
+  .back, .fill { stroke: none; }
+  /* Only the lit room fades, which keeps phones smooth. */
+  .fill { fill: var(--bronze); fill-opacity: 0; transition: fill-opacity 0.8s var(--slow); }
+  .room.on :is(.shell, .detail, .solid) { transition: stroke 0.7s var(--slow), fill 0.7s var(--slow); }
+  .tie, .shaft { pointer-events: none; }
+  .tie { stroke-dasharray: 2 6; }
+  .shaft { stroke: rgb(232 228 220 / 0.2); }
+  .near .room path { stroke: var(--stone-near); }
+  .room { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .room.on .fill { fill-opacity: 0.2; }
+  .room.on .shell { stroke: var(--bronze); }
+  .room.on .detail, .room.on .solid { stroke: var(--warm); }
+  .room.on .solid { fill: #4a351b; }
+  .cab { pointer-events: none; transform: translateY(calc(var(--cab) * -1 * var(--rise))); transition: transform 1.3s cubic-bezier(0.5, 0, 0.15, 1); }
+  .cab path { stroke: var(--gold); fill: var(--wood); }
+  .storey { transform: translateY(calc(var(--level) * -1 * var(--rise))); }
+  .n, .tag { font-family: var(--serif); font-variant-numeric: lining-nums; pointer-events: none; }
+  .n { font-size: 22px; text-anchor: end; fill: var(--stone-near); transition: fill 0.8s var(--slow); }
+  .near .n { fill: var(--gold); }
+  .tag { font-size: 23px; fill: var(--warm); opacity: 0; transition: opacity 0.5s var(--slow); }
+  .tag.on { opacity: 1; transition-delay: 0.1s; }
+
+  dl > div { display: grid; grid-template-columns: 7.25rem 1fr; align-items: baseline; border-top: 1px solid rgb(232 228 220 / 0.2); }
+  dl > div:last-child { border-bottom: 1px solid rgb(232 228 220 / 0.2); }
+  dt { color: rgb(255 255 255 / 0.72); font-size: 1rem; }
+  dd { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
+  dd a { min-width: 2.75rem; padding-block: 0.7rem; font: 400 clamp(1.25rem, 1.6vw, 1.6rem)/1.2 var(--serif); letter-spacing: -0.015em; text-decoration: underline transparent 1px; transition: color 0.6s var(--slow), text-decoration-color 0.6s; }
+  dd a.on { color: var(--gold); text-decoration-color: currentColor; }
+  .index .btn { margin-top: 2.25rem; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .storey { transform: none; opacity: 0; transition: transform 1.8s var(--slow), opacity 1s; }
+    :global(.js) :is(.tie, .shaft, .cab path) { opacity: 0; transition: opacity 1.2s 1s, stroke 0.8s; }
+    :global(.js) .up .storey { transform: translateY(calc(var(--level) * -1 * var(--rise))); opacity: 1; }
+    :global(.js) .up :is(.tie, .shaft, .cab path) { opacity: 1; }
+  }
+  @media (max-width: 1000px) {
+    .building-map { padding-block: 5rem 4rem; }
+    .grid { grid-template: 'say' 'map' 'index' / minmax(0, 1fr); }
+    /* Never taller than the screen, so the whole building can be seen at once. */
+    svg { height: auto; max-height: max(70svh, 19rem); margin-top: 2.5rem; touch-action: manipulation; }
+    .index { margin-top: 2rem; }
+    .index .btn { width: 100%; }
+    dl > div { grid-template-columns: 7rem 1fr; }
+    dd a { padding-block: 0.8rem; }
+    .n { font-size: 25px; } .tag { font-size: 28px; }
+  }
+</style>

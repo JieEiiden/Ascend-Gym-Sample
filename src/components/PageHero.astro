@@ -1,0 +1,15 @@
+---
+// Opening photo for inner pages.
+import Photo from './Photo.astro';
+interface Props { photo: string; alt: string; position?: string; title: string; text?: string }
+const { photo, alt, position, title, text } = Astro.props;
+---
+<section class="bleed">
+  <Photo name={photo} alt={alt} position={position} sizes="100vw" eager />
+  <div class="over"><h1>{title}</h1>{text && <p class="lede">{text}</p>}</div>
+</section>
+<style>
+  .bleed { min-height: max(34rem, 82svh); }
+  h1 { max-width: 11em; }
+  @media (max-width: 800px) { .bleed { min-height: 76svh; } }
+</style>
